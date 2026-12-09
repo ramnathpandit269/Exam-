@@ -1,0 +1,2756 @@
+<!doctype html>
+<html lang="hi" class="antialiased">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0F2A6B" />
+    <title>Coaching Pro AI — Live Online Exam Portal</title>
+    <meta
+      name="description"
+      content="Mobile-first, client-side graded live online MCQ examination portal with Royal Blue & Gold theme, Hindi/English toggle, Dark/Light mode, and read-only Supabase sync."
+    />
+    <meta property="og:title" content="Coaching Pro AI — Live Online Exam Portal" />
+    <meta
+      property="og:description"
+      content="Mobile-first, client-side graded live online MCQ examination portal with Royal Blue & Gold theme, Hindi/English toggle, Dark/Light mode, and read-only Supabase sync."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Crisp Multilingual Typography: Plus Jakarta Sans + Noto Sans Devanagari + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Tailwind CSS CDN with Explicit Class-Based Dark Mode & Royal Blue + Gold Palette -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              royal: {
+                50: '#EFF6FF',
+                100: '#DBEAFE',
+                200: '#BFDBFE',
+                600: '#2563EB',
+                700: '#1D4ED8',
+                800: '#1E3A8A',
+                900: '#0F2A6B',
+                950: '#071436',
+              },
+              gold: {
+                50: '#FFFBEB',
+                100: '#FEF3C7',
+                200: '#FDE68A',
+                400: '#FBBF24',
+                500: '#F59E0B',
+                600: '#D97706',
+                700: '#B45309',
+              },
+            },
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+            },
+          },
+        },
+      };
+    </script>
+
+    <!-- Supabase JS v2 CDN (Read-Only Usage Only) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      html.dark {
+        color-scheme: dark;
+      }
+      body {
+        font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html.dark body {
+        letter-spacing: 0.01em;
+      }
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+      .text-balance {
+        text-wrap: balance;
+      }
+      .pb-safe {
+        padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+      /* Subtle custom scrollbar for question palette */
+      .portal-scroll::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      .portal-scroll::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .portal-scroll::-webkit-scrollbar-thumb {
+        background: rgba(100, 116, 139, 0.35);
+        border-radius: 9999px;
+      }
+    </style>
+
+    <!-- Sync saved theme preference before first paint to prevent flash -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('cpa_portal_theme');
+          if (saved === 'dark') {
+            document.documentElement.classList.add('dark');
+          } else if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {
+          /* ignore storage errors */
+        }
+      })();
+    </script>
+  </head>
+
+  <body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#070D1D] dark:text-slate-100 transition-colors duration-200">
+    <div id="app" class="min-h-screen flex flex-col"></div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // =========================================================================
+        // 1. LIVE SUPABASE CONFIGURATION (READ-ONLY PUBLIC CLIENT)
+        // =========================================================================
+        const SUPABASE_URL = 'https://gnqkdjtjgbgrtbdtxwhu.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_p9xpBLHCElt0OIEIBhwK9g_lJAmmMWw';
+
+        let supabaseClient = null;
+        try {
+          if (window.supabase && typeof window.supabase.createClient === 'function') {
+            supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+              auth: {
+                persistSession: false,
+                autoRefreshToken: false,
+                detectSessionInUrl: false,
+              },
+            });
+          }
+        } catch (err) {
+          supabaseClient = null;
+        }
+
+        // === DEMO DATA START ===
+        const DEMO_EXAM_DATA = {
+          meta: {
+            titleHi: 'बिहार बोर्ड कक्षा 10 विज्ञान — मॉडल टेस्ट',
+            titleEn: 'Bihar Board Class 10 Science — Model Test',
+            className: 'Class 10 (BSEB)',
+            subjectHi: 'विज्ञान (Science)',
+            subjectEn: 'Science (विज्ञान)',
+            chapters: [1, 2, 10, 12],
+            year: 'all',
+            durationMinutes: 10,
+          },
+          questions: [
+            {
+              id: 'demo-1',
+              chapter_number: 10,
+              question_hi: 'प्रकाश के परावर्तन के कितने नियम हैं?',
+              question_en: 'How many laws of reflection of light are there?',
+              options_hi: { A: 'एक (1)', B: 'दो (2)', C: 'तीन (3)', D: 'चार (4)' },
+              options_en: { A: 'One (1)', B: 'Two (2)', C: 'Three (3)', D: 'Four (4)' },
+              correct_option: 'B',
+              exam_years: ['2015', '2018', '2021', '2024'],
+              explanation_hi:
+                'प्रकाश के परावर्तन के दो नियम हैं: (1) आपतित किरण, परावर्तित किरण और आपतन बिंदु पर अभिलंब तीनों एक ही तल में होते हैं। (2) आपतन कोण (∠i) सदैव परावर्तन कोण (∠r) के बराबर होता है।',
+              explanation_en:
+                'There are two laws of reflection: (1) The incident ray, reflected ray, and normal at the point of incidence all lie in the same plane. (2) The angle of incidence (∠i) is always equal to the angle of reflection (∠r).',
+            },
+            {
+              id: 'demo-2',
+              chapter_number: 12,
+              question_hi: 'विद्युत धारा (Electric Current) का SI मात्रक क्या होता है?',
+              question_en: 'What is the SI unit of Electric Current?',
+              options_hi: { A: 'वोल्ट (Volt)', B: 'ओम (Ohm)', C: 'ऐम्पियर (Ampere)', D: 'वाट (Watt)' },
+              options_en: { A: 'Volt', B: 'Ohm', C: 'Ampere', D: 'Watt' },
+              correct_option: 'C',
+              exam_years: ['2016', '2020', '2022', '2026'],
+              explanation_hi:
+                'विद्युत धारा का SI मात्रक ऐम्पियर (A) है। जब किसी चालक के अनुप्रस्थ काट से 1 सेकंड में 1 कूलॉम आवेश प्रवाहित होता है, तो धारा 1 ऐम्पियर कहलाती है (1 A = 1 C/s)।',
+              explanation_en:
+                'The SI unit of electric current is Ampere (A). When 1 coulomb of electric charge flows through a cross-section of a conductor in 1 second, the current is 1 Ampere (1 A = 1 C/s).',
+            },
+            {
+              id: 'demo-3',
+              chapter_number: 2,
+              question_hi: 'शुद्ध जल (Pure Water) का pH मान कितना होता है?',
+              question_en: 'What is the pH value of pure water at 25°C?',
+              options_hi: { A: '5', B: '7', C: '9', D: '14' },
+              options_en: { A: '5', B: '7', C: '9', D: '14' },
+              correct_option: 'B',
+              exam_years: ['2017', '2019', '2023', '2025'],
+              explanation_hi:
+                'शुद्ध जल उदासीन (Neutral) होता है, इसलिए 25°C पर इसका pH मान ठीक 7 होता है। 7 से कम pH अम्लीय और 7 से अधिक pH क्षारीय विलयन को दर्शाता है।',
+              explanation_en:
+                'Pure water is neutral, so its pH value at 25°C is exactly 7. A pH below 7 indicates an acidic solution and above 7 indicates a basic (alkaline) solution.',
+            },
+            {
+              id: 'demo-4',
+              chapter_number: 1,
+              question_hi: 'श्वसन (Respiration) किस प्रकार की रासायनिक अभिक्रिया है?',
+              question_en: 'What type of chemical reaction is Respiration?',
+              options_hi: {
+                A: 'ऊष्माक्षेपी अभिक्रिया (Exothermic)',
+                B: 'संयोजन अभिक्रिया (Combination)',
+                C: 'अपचयन अभिक्रिया (Reduction)',
+                D: 'ऊष्माशोषी अभिक्रिया (Endothermic)',
+              },
+              options_en: {
+                A: 'Exothermic reaction',
+                B: 'Combination reaction',
+                C: 'Reduction reaction',
+                D: 'Endothermic reaction',
+              },
+              correct_option: 'A',
+              exam_years: ['2016', '2021', '2024'],
+              explanation_hi:
+                'श्वसन के दौरान कोशिकाओं में ग्लूकोज ऑक्सीजन से अभिक्रिया कर कार्बन डाइऑक्साइड, जल और ऊर्जा (ATP के रूप में ऊष्मा) मुक्त करता है, अतः यह एक ऊष्माक्षेपी (Exothermic) अभिक्रिया है।',
+              explanation_en:
+                'During respiration, glucose combines with oxygen inside cells to produce carbon dioxide, water, and release energy (heat/ATP). Hence, respiration is an exothermic reaction.',
+            },
+            {
+              id: 'demo-5',
+              chapter_number: 10,
+              question_hi: 'दंत विशेषज्ञ (Dentist) मरीजों के दाँतों का बड़ा प्रतिबिंब देखने के लिए किस दर्पण का उपयोग करते हैं?',
+              question_en: 'Which mirror is used by dentists to see a magnified image of patients’ teeth?',
+              options_hi: {
+                A: 'समतल दर्पण (Plane Mirror)',
+                B: 'अवतल दर्पण (Concave Mirror)',
+                C: 'उत्तल दर्पण (Convex Mirror)',
+                D: 'बेलनाकार दर्पण (Cylindrical Mirror)',
+              },
+              options_en: {
+                A: 'Plane Mirror',
+                B: 'Concave Mirror',
+                C: 'Convex Mirror',
+                D: 'Cylindrical Mirror',
+              },
+              correct_option: 'B',
+              exam_years: ['2018', '2022', '2025'],
+              explanation_hi:
+                'जब वस्तु अवतल दर्पण (Concave Mirror) के ध्रुव और फोकस के बीच रखी जाती है, तो इसका सीधा, आभासी और बड़ा प्रतिबिंब बनता है। इसी गुण के कारण दंत विशेषज्ञ अवतल दर्पण का उपयोग करते हैं।',
+              explanation_en:
+                'When an object is placed between the pole and focus of a concave mirror, it forms an erect, virtual, and magnified image. Therefore, dentists use a concave mirror to inspect teeth clearly.',
+            },
+          ],
+        };
+        // === DEMO DATA END ===
+
+        // =========================================================================
+        // 2. BILINGUAL UI DICTIONARY (HINDI / ENGLISH)
+        // =========================================================================
+        const I18N = {
+          hi: {
+            portalSubtitle: 'ऑनलाइन परीक्षा पोर्टल',
+            previewDemoMode: 'प्रीव्यू डेमो मोड',
+            liveExamMode: 'लाइव परीक्षा मोड',
+            demoHint: 'URL पैरामीटर नहीं मिले — डेमो प्रश्न लोड किए गए हैं',
+            liveHint: 'लाइव Supabase प्रश्न बैंक से जुड़ा हुआ',
+            langToggle: 'EN',
+            langLabel: 'भाषा बदलें (English)',
+            themeToDark: 'डार्क मोड',
+            themeToLight: 'लाइट मोड',
+            loadingExam: 'परीक्षा विवरण और प्रश्न लोड हो रहे हैं...',
+            loadingSub: 'कृपया प्रतीक्षा करें, सुरक्षित रीड-ओनली कनेक्शन स्थापित हो रहा है।',
+            errorTitle: 'परीक्षा लोड नहीं हो सकी',
+            emptyTitle: 'कोई प्रश्न नहीं मिला',
+            emptyDesc: 'दिए गए कक्षा, विषय, अध्याय या वर्ष फ़िल्टर के लिए प्रश्न उपलब्ध नहीं हैं। कृपया अपने कोचिंग द्वारा दिए गए सही परीक्षा लिंक की जाँच करें।',
+            noDemoDesc: 'कोई परीक्षा लिंक पैरामीटर नहीं मिला। कृपया अपने कोचिंग द्वारा साझा किए गए वैध परीक्षा लिंक से खोलें।',
+            retryBtn: 'पुनः प्रयास करें',
+            examBriefing: 'परीक्षा विवरण',
+            classLabel: 'कक्षा',
+            subjectLabel: 'विषय',
+            chaptersLabel: 'अध्याय',
+            allChapters: 'सभी अध्याय',
+            questionsLabel: 'कुल प्रश्न',
+            durationLabel: 'समय अवधि',
+            minutesUnit: 'मिनट',
+            yearFilterLabel: 'परीक्षा वर्ष',
+            allYears: 'सभी वर्ष (PYQ)',
+            studentEntryHeading: 'परीक्षार्थी विवरण दर्ज करें',
+            studentEntrySub: 'आपका नाम और क्रमांक केवल आपके डिवाइस पर स्कोरकार्ड बनाने के लिए उपयोग होता है — कोई डेटा सर्वर पर नहीं भेजा जाता।',
+            nameLabel: 'छात्र का नाम',
+            namePlaceholder: 'उदा. राहुल कुमार',
+            rollLabel: 'क्रमांक (Roll Number)',
+            rollPlaceholder: 'उदा. 2026-104',
+            startExamBtn: 'परीक्षा शुरू करें',
+            instructionsTitle: 'महत्वपूर्ण निर्देश',
+            inst1: 'प्रत्येक सही उत्तर के लिए +1 अंक मिलेगा, कोई नेगेटिव मार्किंग नहीं है।',
+            inst2: 'समय समाप्त (00:00) होते ही परीक्षा स्वतः सबमिट हो जाएगी।',
+            inst3: '100% प्राइवेसी: आपका उत्तर और परिणाम केवल आपके डिवाइस पर ही तैयार होगा।',
+            errNameRequired: 'कृपया छात्र का नाम दर्ज करें (कम से कम 2 अक्षर)।',
+            errNameInvalid: 'नाम में केवल अक्षर, स्पेस, डॉट या हाइफ़न का उपयोग करें।',
+            errRollRequired: 'कृपया अपना क्रमांक (Roll Number) दर्ज करें।',
+            errRollInvalid: 'क्रमांक में केवल अक्षर (A-Z), अंक (0-9), हाइफ़न (-) या स्लैश (/) मान्य हैं।',
+            questionCounter: 'प्रश्न',
+            ofText: '/',
+            timeLeft: 'शेष समय',
+            lowTimeWarning: 'कम समय',
+            paletteBtn: 'प्रश्न सूची',
+            paletteTitle: 'प्रश्न पैलेट',
+            answeredLabel: 'उत्तर दिया',
+            unansweredLabel: 'अनुत्तरित',
+            currentLabel: 'वर्तमान',
+            selectedLabel: 'चयनित',
+            clearResponseBtn: 'उत्तर हटाएँ',
+            prevBtn: 'पिछला',
+            nextBtn: 'अगला',
+            submitExamBtn: 'परीक्षा सबमिट करें',
+            closeBtn: 'बंद करें',
+            confirmTitle: 'क्या आप परीक्षा सबमिट करना चाहते हैं?',
+            confirmDesc: 'सबमिट करने के बाद आप उत्तर नहीं बदल पाएंगे और तुरंत आपका स्कोरकार्ड दिखाई देगा।',
+            confirmCancel: 'वापस जाएँ',
+            confirmSubmit: 'हाँ, सबमिट करें',
+            autoSubmittedBanner: 'समय समाप्त होने के कारण आपकी परीक्षा स्वतः सबमिट कर दी गई है।',
+            scorecardHeading: 'परीक्षा परिणाम पत्रक',
+            studentLabel: 'छात्र',
+            rollShortLabel: 'क्रमांक',
+            totalScoreLabel: 'कुल अंक',
+            percentageLabel: 'प्रतिशत',
+            accuracyLabel: 'सटीकता (Accuracy)',
+            correctLabel: 'सही',
+            wrongLabel: 'गलत',
+            unattemptedLabel: 'छोड़े गए',
+            tierExcellent: 'उत्कृष्ट प्रदर्शन',
+            tierVeryGood: 'बहुत अच्छा प्रदर्शन',
+            tierGood: 'अच्छा प्रयास',
+            tierPractice: 'अभ्यास जारी रखें',
+            retakeBtn: 'पुनः अभ्यास करें',
+            reviewHeading: 'विस्तृत उत्तर समीक्षा',
+            filterAll: 'सभी',
+            yourAnswerTag: 'आपका उत्तर',
+            correctAnswerTag: 'सही उत्तर',
+            notAttemptedStatus: 'छोड़ा गया',
+            correctStatus: 'सही उत्तर',
+            wrongStatus: 'गलत उत्तर',
+            explanationHeading: 'व्याख्या',
+            noExplanation: 'इस प्रश्न के लिए व्याख्या उपलब्ध नहीं है।',
+            noFilterMatch: 'इस श्रेणी में कोई प्रश्न नहीं है।',
+            privacyFooter: '100% क्लाइंट-साइड ग्रेडिंग · कोई व्यक्तिगत डेटा सर्वर पर सहेजा नहीं जाता',
+            bsebPrefix: 'BSEB',
+            chapterShort: 'अध्याय',
+            invalidUrlWarning: 'कुछ अमान्य URL पैरामीटर सुरक्षा कारणों से अनदेखे किए गए।',
+          },
+          en: {
+            portalSubtitle: 'Live Online Exam Portal',
+            previewDemoMode: 'Preview Demo Mode',
+            liveExamMode: 'Live Exam Mode',
+            demoHint: 'No URL parameters detected — sample BSEB questions loaded',
+            liveHint: 'Connected to live read-only Supabase question bank',
+            langToggle: 'हिंदी',
+            langLabel: 'Switch language to Hindi',
+            themeToDark: 'Dark mode',
+            themeToLight: 'Light mode',
+            loadingExam: 'Loading exam details & questions...',
+            loadingSub: 'Please wait while a secure read-only connection is established.',
+            errorTitle: 'Unable to Load Exam',
+            emptyTitle: 'No Questions Found',
+            emptyDesc: 'No matching questions were found for the specified class, subject, chapters, or year. Please verify your exam link.',
+            noDemoDesc: 'No exam link parameters were found. Please open the valid exam link shared by your coaching institute.',
+            retryBtn: 'Try Again',
+            examBriefing: 'Exam Overview',
+            classLabel: 'Class',
+            subjectLabel: 'Subject',
+            chaptersLabel: 'Chapters',
+            allChapters: 'All Chapters',
+            questionsLabel: 'Questions',
+            durationLabel: 'Duration',
+            minutesUnit: 'mins',
+            yearFilterLabel: 'Exam Year',
+            allYears: 'All Years (PYQ)',
+            studentEntryHeading: 'Student Verification',
+            studentEntrySub: 'Your name and roll number are used strictly on your device to generate your scorecard — zero data is sent to any server.',
+            nameLabel: 'Student Name',
+            namePlaceholder: 'e.g. Rahul Kumar',
+            rollLabel: 'Roll Number',
+            rollPlaceholder: 'e.g. 2026-104',
+            startExamBtn: 'Start Exam',
+            instructionsTitle: 'Exam Instructions',
+            inst1: 'Each correct answer awards +1 mark with zero negative marking.',
+            inst2: 'The exam automatically submits when the countdown timer reaches 00:00.',
+            inst3: '100% Private: Grading and answer review happen entirely on your device.',
+            errNameRequired: 'Please enter your full name (at least 2 characters).',
+            errNameInvalid: 'Name can only contain letters, spaces, dots, or hyphens.',
+            errRollRequired: 'Please enter your roll number.',
+            errRollInvalid: 'Roll number may only contain letters (A-Z), digits (0-9), hyphens (-), or slashes (/).',
+            questionCounter: 'Question',
+            ofText: '/',
+            timeLeft: 'Time Left',
+            lowTimeWarning: 'Low Time',
+            paletteBtn: 'Palette',
+            paletteTitle: 'Question Palette',
+            answeredLabel: 'Answered',
+            unansweredLabel: 'Unanswered',
+            currentLabel: 'Current',
+            selectedLabel: 'Selected',
+            clearResponseBtn: 'Clear Response',
+            prevBtn: 'Previous',
+            nextBtn: 'Next',
+            submitExamBtn: 'Submit Exam',
+            closeBtn: 'Close',
+            confirmTitle: 'Submit your exam now?',
+            confirmDesc: 'Once submitted, answers are locked and your instant scorecard and explanations will be shown.',
+            confirmCancel: 'Go Back',
+            confirmSubmit: 'Yes, Submit Exam',
+            autoSubmittedBanner: 'Time expired (00:00). Your exam has been submitted automatically.',
+            scorecardHeading: 'Official Exam Scorecard',
+            studentLabel: 'Student',
+            rollShortLabel: 'Roll No.',
+            totalScoreLabel: 'Total Score',
+            percentageLabel: 'Percentage',
+            accuracyLabel: 'Accuracy',
+            correctLabel: 'Correct',
+            wrongLabel: 'Wrong',
+            unattemptedLabel: 'Unattempted',
+            tierExcellent: 'Outstanding',
+            tierVeryGood: 'Very Good',
+            tierGood: 'Good Effort',
+            tierPractice: 'Keep Practicing',
+            retakeBtn: 'Retake Practice',
+            reviewHeading: 'Detailed Answer Review',
+            filterAll: 'All',
+            yourAnswerTag: 'Your Answer',
+            correctAnswerTag: 'Correct Answer',
+            notAttemptedStatus: 'Unattempted',
+            correctStatus: 'Correct',
+            wrongStatus: 'Wrong',
+            explanationHeading: 'Explanation',
+            noExplanation: 'No explanation available for this question.',
+            noFilterMatch: 'No questions match this filter.',
+            privacyFooter: '100% Client-Side Grading · Zero Personal Data Stored on Server',
+            bsebPrefix: 'BSEB',
+            chapterShort: 'Ch.',
+            invalidUrlWarning: 'Some malformed URL parameters were safely ignored.',
+          },
+        };
+
+        // =========================================================================
+        // 3. APPLICATION STATE (STRICTLY IN-MEMORY CLIENT-SIDE ONLY)
+        // =========================================================================
+        const state = {
+          lang: 'hi',
+          dark: document.documentElement.classList.contains('dark'),
+          mode: 'demo', // 'demo' | 'live'
+          step: 'loading', // 'loading' | 'error' | 'empty' | 'entry' | 'exam' | 'result'
+          errorMessage: '',
+          urlWarning: false,
+
+          // Coaching Branding (Synced from Supabase coaching_settings id=1 — NO teacher info ever)
+          branding: {
+            coachingName: 'Coaching Pro AI',
+            logoUrl: '',
+            logoValid: false,
+          },
+
+          // Exam Configuration & Questions
+          examMeta: {
+            titleHi: 'ऑनलाइन परीक्षा',
+            titleEn: 'Online Examination',
+            className: '',
+            subjectHi: '',
+            subjectEn: '',
+            chapters: [],
+            year: 'all',
+            durationMinutes: 15,
+          },
+          questions: [],
+
+          // Student Details (Client-side memory only, never transmitted)
+          student: {
+            name: '',
+            roll: '',
+          },
+          formErrors: {
+            name: '',
+            roll: '',
+          },
+
+          // Active Exam State
+          currentIndex: 0,
+          answers: {}, // { [questionId]: 'A' | 'B' | 'C' | 'D' }
+          remainingSeconds: 0,
+          timerId: null,
+          paletteOpen: false,
+          confirmModalOpen: false,
+          autoSubmitted: false,
+          submittedAt: null,
+
+          // Result Review Filter
+          reviewFilter: 'all', // 'all' | 'correct' | 'wrong' | 'unattempted'
+        };
+
+        function t(key) {
+          return (I18N[state.lang] && I18N[state.lang][key]) || I18N.en[key] || key;
+        }
+
+        // =========================================================================
+        // 4. STRICT SECURITY, SANITIZATION & VALIDATION UTILITIES
+        // =========================================================================
+
+        // Strip ASCII control characters & collapse extreme whitespace
+        function cleanPlainText(value, maxLen) {
+          if (value === null || value === undefined) return '';
+          var str = String(value)
+            .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+            .trim();
+          if (maxLen && str.length > maxLen) {
+            str = str.slice(0, maxLen);
+          }
+          return str;
+        }
+
+        // Validate external logo URL (block javascript:, data:, vbscript:, file:, etc.)
+        function sanitizeHttpUrl(rawUrl) {
+          var cleaned = cleanPlainText(rawUrl, 500);
+          if (!cleaned) return '';
+          try {
+            var parsed = new URL(cleaned);
+            if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+              return parsed.href;
+            }
+          } catch (e) {
+            return '';
+          }
+          return '';
+        }
+
+        // Validate Student Name (Unicode Devanagari + Latin letters, spaces, dots, hyphens)
+        function validateStudentName(raw) {
+          var cleaned = cleanPlainText(raw, 60).replace(/\s+/g, ' ');
+          if (cleaned.length < 2) {
+            return { valid: false, value: cleaned, errorKey: 'errNameRequired' };
+          }
+          // Block HTML brackets, quotes, script characters explicitly and allow letters/marks/spaces/.-'
+          var safeNameRegex = /^[\p{L}\p{M}\s.'-]+$/u;
+          if (!safeNameRegex.test(cleaned)) {
+            return { valid: false, value: cleaned, errorKey: 'errNameInvalid' };
+          }
+          return { valid: true, value: cleaned, errorKey: '' };
+        }
+
+        // Validate Roll Number (alphanumeric + hyphen + slash)
+        function validateRollNumber(raw) {
+          var cleaned = cleanPlainText(raw, 24);
+          if (!cleaned) {
+            return { valid: false, value: cleaned, errorKey: 'errRollRequired' };
+          }
+          var safeRollRegex = /^[A-Za-z0-9\-\/]{1,24}$/;
+          if (!safeRollRegex.test(cleaned)) {
+            return { valid: false, value: cleaned, errorKey: 'errRollInvalid' };
+          }
+          return { valid: true, value: cleaned, errorKey: '' };
+        }
+
+        // Parse & strictly validate URL query parameters before touching Supabase
+        function parseAndValidateUrlParams() {
+          var sp = new URLSearchParams(window.location.search);
+          var hasClass = sp.has('class') && cleanPlainText(sp.get('class'), 40).length > 0;
+          var hasData = sp.has('data') && cleanPlainText(sp.get('data'), 32000).length > 0;
+
+          if (!hasClass && !hasData) {
+            return { hasExamParams: false };
+          }
+
+          var warning = false;
+          var safeTextPattern = /^[\p{L}\p{M}\p{N}\s.\-&(),:+/]+$/u;
+
+          var rawClass = cleanPlainText(sp.get('class'), 40);
+          var className = rawClass && safeTextPattern.test(rawClass) ? rawClass : '';
+          if (rawClass && !className) warning = true;
+
+          var rawSubject = cleanPlainText(sp.get('subject'), 60);
+          var subject = rawSubject && safeTextPattern.test(rawSubject) ? rawSubject : '';
+          if (rawSubject && !subject) warning = true;
+
+          var rawChapters = cleanPlainText(sp.get('chapters'), 200);
+          var chapters = [];
+          if (rawChapters) {
+            var tokens = rawChapters.split(',');
+            var seen = new Set();
+            for (var i = 0; i < tokens.length && chapters.length < 50; i++) {
+              var tok = tokens[i].trim();
+              if (!tok) continue;
+              if (/^\d{1,3}$/.test(tok)) {
+                var num = Number.parseInt(tok, 10);
+                if (num >= 1 && num <= 200 && !seen.has(num)) {
+                  seen.add(num);
+                  chapters.push(num);
+                } else {
+                  warning = true;
+                }
+              } else {
+                warning = true;
+              }
+            }
+          }
+
+          var rawYear = cleanPlainText(sp.get('year'), 10).toLowerCase();
+          var year = 'all';
+          if (rawYear && rawYear !== 'all') {
+            if (/^(19|20)\d{2}$/.test(rawYear)) {
+              year = rawYear;
+            } else {
+              warning = true;
+            }
+          }
+
+          var rawTime = cleanPlainText(sp.get('time'), 6);
+          var durationMinutes = 20;
+          if (rawTime) {
+            if (/^\d{1,3}$/.test(rawTime)) {
+              var mins = Number.parseInt(rawTime, 10);
+              if (mins >= 1 && mins <= 300) {
+                durationMinutes = mins;
+              } else {
+                durationMinutes = Math.min(300, Math.max(1, mins));
+                warning = true;
+              }
+            } else {
+              warning = true;
+            }
+          }
+
+          var rawTitle = cleanPlainText(sp.get('title'), 120);
+          var title = rawTitle ? rawTitle.replace(/[<>]/g, '') : '';
+          if (rawTitle && rawTitle !== title) warning = true;
+
+          return {
+            hasExamParams: true,
+            hasData: hasData,
+            rawData: hasData ? sp.get('data') : null,
+            className: className,
+            subject: subject,
+            chapters: chapters,
+            year: year,
+            durationMinutes: durationMinutes,
+            title: title,
+            warning: warning,
+          };
+        }
+
+        // Normalize exam_years column (supports Postgres text[]/int[] or comma-separated string)
+        function normalizeExamYears(rawYears) {
+          var years = [];
+          if (Array.isArray(rawYears)) {
+            for (var i = 0; i < rawYears.length; i++) {
+              var y = cleanPlainText(rawYears[i], 10);
+              var matches = y.match(/\b(19|20)\d{2}\b/g);
+              if (matches) {
+                for (var m = 0; m < matches.length; m++) {
+                  if (years.indexOf(matches[m]) === -1) years.push(matches[m]);
+                }
+              }
+            }
+          } else if (typeof rawYears === 'string' || typeof rawYears === 'number') {
+            var str = String(rawYears);
+            var found = str.match(/\b(19|20)\d{2}\b/g);
+            if (found) {
+              for (var k = 0; k < found.length; k++) {
+                if (years.indexOf(found[k]) === -1) years.push(found[k]);
+              }
+            }
+          }
+          years.sort();
+          return years;
+        }
+
+        // Normalize correct_option into 'A' | 'B' | 'C' | 'D'
+        function normalizeCorrectOption(rawAnswer, optionsObj) {
+          var val = cleanPlainText(rawAnswer, 120);
+          if (!val) return 'A';
+          var upper = val.toUpperCase();
+          var letterMatch = upper.match(/^(?:OPTION[_\s-]*)?([ABCD])$/);
+          if (letterMatch) return letterMatch[1];
+          // Check if answer stores exact matching text of one option first
+          if (optionsObj) {
+            var keys = ['A', 'B', 'C', 'D'];
+            for (var i = 0; i < keys.length; i++) {
+              if (cleanPlainText(optionsObj[keys[i]], 250).toLowerCase() === val.toLowerCase()) {
+                return keys[i];
+              }
+            }
+          }
+          if (upper === '0') return 'A';
+          if (upper === '1') return 'A';
+          if (upper === '2') return 'B';
+          if (upper === '3') return 'C';
+          if (upper === '4') return 'D';
+          return 'A';
+        }
+
+        // Normalize a raw question row from Supabase or ?data= payload
+        function normalizeQuestionRow(row, idx) {
+          if (!row || typeof row !== 'object') return null;
+
+          var qHi = cleanPlainText(
+            row.question_hi || row.question_text || row.question || row.question_en || '',
+            1000
+          );
+          var qEn = cleanPlainText(
+            row.question_en || row.question_text || row.question || row.question_hi || '',
+            1000
+          );
+          if (!qHi && !qEn) return null;
+
+          function extractOptions(langSuffix) {
+            var mapObj = row['options_' + langSuffix] || row.options;
+            if (mapObj && typeof mapObj === 'object' && !Array.isArray(mapObj)) {
+              return {
+                A: cleanPlainText(mapObj.A || mapObj.a || mapObj.option_a || '', 400),
+                B: cleanPlainText(mapObj.B || mapObj.b || mapObj.option_b || '', 400),
+                C: cleanPlainText(mapObj.C || mapObj.c || mapObj.option_c || '', 400),
+                D: cleanPlainText(mapObj.D || mapObj.d || mapObj.option_d || '', 400),
+              };
+            }
+            if (Array.isArray(mapObj) && mapObj.length >= 4) {
+              return {
+                A: cleanPlainText(mapObj[0], 400),
+                B: cleanPlainText(mapObj[1], 400),
+                C: cleanPlainText(mapObj[2], 400),
+                D: cleanPlainText(mapObj[3], 400),
+              };
+            }
+            return {
+              A: cleanPlainText(row['option_a_' + langSuffix] || row.option_a || row.a || '', 400),
+              B: cleanPlainText(row['option_b_' + langSuffix] || row.option_b || row.b || '', 400),
+              C: cleanPlainText(row['option_c_' + langSuffix] || row.option_c || row.c || '', 400),
+              D: cleanPlainText(row['option_d_' + langSuffix] || row.option_d || row.d || '', 400),
+            };
+          }
+
+          var optsHi = extractOptions('hi');
+          var optsEn = extractOptions('en');
+          // Fill any missing option side from the other language
+          ['A', 'B', 'C', 'D'].forEach(function (k) {
+            if (!optsHi[k]) optsHi[k] = optsEn[k] || '—';
+            if (!optsEn[k]) optsEn[k] = optsHi[k] || '—';
+          });
+
+          var correct = normalizeCorrectOption(
+            row.correct_option !== undefined
+              ? row.correct_option
+              : row.correct_answer !== undefined
+              ? row.correct_answer
+              : row.answer,
+            optsHi
+          );
+
+          var expHi = cleanPlainText(row.explanation_hi || row.explanation || row.solution || '', 1500);
+          var expEn = cleanPlainText(row.explanation_en || row.explanation || row.solution || '', 1500);
+
+          return {
+            id: cleanPlainText(row.id !== undefined ? String(row.id) : 'q-' + (idx + 1), 64),
+            chapter_number: Number.isFinite(Number(row.chapter_number)) ? Number(row.chapter_number) : null,
+            question_hi: qHi,
+            question_en: qEn,
+            options_hi: optsHi,
+            options_en: optsEn,
+            correct_option: correct,
+            exam_years: normalizeExamYears(row.exam_years),
+            explanation_hi: expHi,
+            explanation_en: expEn,
+          };
+        }
+
+        // Safely parse ?data= (supports URI-encoded JSON or Base64 UTF-8 JSON)
+        function parseEncodedDataParam(rawData) {
+          if (!rawData || rawData.length > 32000) return null;
+          var jsonStr = '';
+          try {
+            // Try base64url / base64 first
+            var b64 = rawData.replace(/-/g, '+').replace(/_/g, '/');
+            var pad = b64.length % 4;
+            if (pad) b64 += '='.repeat(4 - pad);
+            var binary = atob(b64);
+            var bytes = new Uint8Array(binary.length);
+            for (var i = 0; i < binary.length; i++) {
+              bytes[i] = binary.charCodeAt(i);
+            }
+            jsonStr = new TextDecoder().decode(bytes);
+            return JSON.parse(jsonStr);
+          } catch (e1) {
+            try {
+              return JSON.parse(rawData);
+            } catch (e2) {
+              return null;
+            }
+          }
+        }
+
+        // =========================================================================
+        // 5. READ-ONLY SUPABASE DATA LOADERS (ZERO WRITES, ZERO TEACHER DETAILS)
+        // =========================================================================
+
+        async function fetchCoachingBranding() {
+          if (!supabaseClient) return;
+          try {
+            // Strictly select ONLY coaching_name and logo_url (zero teacher fields)
+            var result = await supabaseClient
+              .from('coaching_settings')
+              .select('coaching_name, logo_url')
+              .eq('id', 1)
+              .maybeSingle();
+
+            if (!result.error && result.data) {
+              var safeName = cleanPlainText(result.data.coaching_name, 80);
+              var safeLogo = sanitizeHttpUrl(result.data.logo_url);
+              if (safeName) {
+                state.branding.coachingName = safeName;
+                document.title = safeName + ' — Live Online Exam Portal';
+              }
+              if (safeLogo) {
+                state.branding.logoUrl = safeLogo;
+                state.branding.logoValid = true;
+              }
+            }
+          } catch (err) {
+            // Silently retain default branding on network/offline failure
+          }
+        }
+
+        async function fetchLiveQuestionsFromSupabase(params) {
+          if (!supabaseClient) {
+            throw new Error('Supabase client is unavailable.');
+          }
+
+          function buildBaseQuery() {
+            var q = supabaseClient.from('questions').select('*');
+            if (params.className) {
+              q = q.eq('class_name', params.className);
+            }
+            if (params.subject) {
+              q = q.eq('subject_name', params.subject);
+            }
+            if (params.chapters && params.chapters.length > 0) {
+              q = q.in('chapter_number', params.chapters);
+            }
+            return q;
+          }
+
+          var rows = [];
+          if (params.year && params.year !== 'all') {
+            // First try Postgres array containment (.contains) for text[]/int[] columns
+            var res = await buildBaseQuery().contains('exam_years', [params.year]);
+            if (res.error) {
+              // Fallback if exam_years is stored as a text/varchar column
+              var fallbackRes = await buildBaseQuery().ilike('exam_years', '%' + params.year + '%');
+              if (fallbackRes.error) {
+                throw new Error(fallbackRes.error.message || 'Database query failed');
+              }
+              rows = Array.isArray(fallbackRes.data) ? fallbackRes.data : [];
+            } else {
+              rows = Array.isArray(res.data) ? res.data : [];
+            }
+            // Exact client-side year token guard so partial substrings never slip through
+            rows = rows.filter(function (r) {
+              var years = normalizeExamYears(r.exam_years);
+              return years.indexOf(params.year) !== -1;
+            });
+          } else {
+            var allRes = await buildBaseQuery();
+            if (allRes.error) {
+              throw new Error(allRes.error.message || 'Database query failed');
+            }
+            rows = Array.isArray(allRes.data) ? allRes.data : [];
+          }
+
+          var normalized = [];
+          for (var i = 0; i < rows.length; i++) {
+            var item = normalizeQuestionRow(rows[i], i);
+            if (item) normalized.push(item);
+          }
+          return normalized;
+        }
+
+        async function initializePortal() {
+          stopTimer();
+          state.step = 'loading';
+          state.errorMessage = '';
+          render();
+
+          var parsed = parseAndValidateUrlParams();
+          state.urlWarning = Boolean(parsed.warning);
+
+          // Always sync coaching branding (coaching_name & logo_url only)
+          await fetchCoachingBranding();
+
+          if (!parsed.hasExamParams) {
+            // PREVIEW DEMO MODE (only when no ?class= or ?data= is present)
+            if (typeof DEMO_EXAM_DATA !== 'undefined' && DEMO_EXAM_DATA && Array.isArray(DEMO_EXAM_DATA.questions)) {
+              state.mode = 'demo';
+              state.examMeta = {
+                titleHi: DEMO_EXAM_DATA.meta.titleHi,
+                titleEn: DEMO_EXAM_DATA.meta.titleEn,
+                className: DEMO_EXAM_DATA.meta.className,
+                subjectHi: DEMO_EXAM_DATA.meta.subjectHi,
+                subjectEn: DEMO_EXAM_DATA.meta.subjectEn,
+                chapters: DEMO_EXAM_DATA.meta.chapters.slice(),
+                year: DEMO_EXAM_DATA.meta.year,
+                durationMinutes: DEMO_EXAM_DATA.meta.durationMinutes,
+              };
+              state.questions = DEMO_EXAM_DATA.questions
+                .map(function (q, idx) {
+                  return normalizeQuestionRow(q, idx);
+                })
+                .filter(Boolean);
+              state.step = 'entry';
+              render();
+              return;
+            } else {
+              // If the user removed the DEMO DATA block later and opened without URL params
+              state.mode = 'live';
+              state.questions = [];
+              state.step = 'empty';
+              state.errorMessage = 'no_demo';
+              render();
+              return;
+            }
+          }
+
+          // LIVE EXAM MODE
+          state.mode = 'live';
+
+          // Handle optional ?data= encoded exam bundle
+          if (parsed.hasData) {
+            var payload = parseEncodedDataParam(parsed.rawData);
+            if (payload && Array.isArray(payload.questions) && payload.questions.length > 0) {
+              var loadedFromData = payload.questions
+                .slice(0, 200)
+                .map(function (q, idx) {
+                  return normalizeQuestionRow(q, idx);
+                })
+                .filter(Boolean);
+
+              if (loadedFromData.length > 0) {
+                var pTitle = cleanPlainText(payload.title || parsed.title || 'Live Online Exam', 120);
+                var pClass = cleanPlainText(payload.class || payload.class_name || parsed.className || '—', 40);
+                var pSubject = cleanPlainText(payload.subject || payload.subject_name || parsed.subject || '—', 60);
+                var pMins = Number.parseInt(payload.time || payload.duration || parsed.durationMinutes, 10);
+                if (!Number.isFinite(pMins) || pMins < 1 || pMins > 300) pMins = 20;
+
+                state.examMeta = {
+                  titleHi: pTitle,
+                  titleEn: pTitle,
+                  className: pClass,
+                  subjectHi: pSubject,
+                  subjectEn: pSubject,
+                  chapters: Array.isArray(payload.chapters) ? payload.chapters : parsed.chapters,
+                  year: cleanPlainText(payload.year || parsed.year || 'all', 10) || 'all',
+                  durationMinutes: pMins,
+                };
+                state.questions = loadedFromData;
+                state.step = 'entry';
+                render();
+                return;
+              }
+            }
+            if (!parsed.className) {
+              state.step = 'empty';
+              state.errorMessage = 'empty';
+              render();
+              return;
+            }
+          }
+
+          // Query Live Supabase `questions` table
+          try {
+            var liveQuestions = await fetchLiveQuestionsFromSupabase(parsed);
+            var fallbackTitle =
+              (parsed.className ? parsed.className : '') +
+              (parsed.subject ? ' — ' + parsed.subject : '') +
+              ' Live Test';
+            var finalTitle = parsed.title || fallbackTitle.trim();
+
+            state.examMeta = {
+              titleHi: finalTitle,
+              titleEn: finalTitle,
+              className: parsed.className || '—',
+              subjectHi: parsed.subject || '—',
+              subjectEn: parsed.subject || '—',
+              chapters: parsed.chapters,
+              year: parsed.year || 'all',
+              durationMinutes: parsed.durationMinutes || 20,
+            };
+            state.questions = liveQuestions;
+            state.step = liveQuestions.length > 0 ? 'entry' : 'empty';
+            render();
+          } catch (err) {
+            state.step = 'error';
+            state.errorMessage = cleanPlainText(err && err.message ? err.message : '', 180);
+            render();
+          }
+        }
+
+        // =========================================================================
+        // 6. EXAM FLOW, TIMER & CLIENT-SIDE GRADING ENGINE
+        // =========================================================================
+
+        function stopTimer() {
+          if (state.timerId !== null) {
+            clearInterval(state.timerId);
+            state.timerId = null;
+          }
+        }
+
+        function formatTime(totalSeconds) {
+          var safe = Math.max(0, Math.floor(totalSeconds));
+          var mins = Math.floor(safe / 60);
+          var secs = safe % 60;
+          return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+        }
+
+        function updateTimerDomOnly() {
+          var timerEl = document.getElementById('live-timer-text');
+          var timerWrap = document.getElementById('live-timer-wrap');
+          var warnEl = document.getElementById('live-timer-warn');
+          if (!timerEl || !timerWrap) return;
+
+          timerEl.textContent = formatTime(state.remainingSeconds);
+
+          var totalSecs = Math.max(60, state.examMeta.durationMinutes * 60);
+          var isCritical = state.remainingSeconds <= 60;
+          var isLow = !isCritical && state.remainingSeconds <= Math.floor(totalSecs * 0.2);
+
+          timerWrap.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-mono text-sm font-bold tabular-nums transition-colors ' +
+            (isCritical
+              ? 'bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/60 dark:text-red-300 dark:border-red-800'
+              : isLow
+              ? 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+              : 'bg-royal-50 text-royal-900 border border-royal-100 dark:bg-royal-900/50 dark:text-gold-400 dark:border-royal-800');
+
+          if (warnEl) {
+            if (isCritical || isLow) {
+              warnEl.textContent = t('lowTimeWarning');
+              warnEl.classList.remove('hidden');
+            } else {
+              warnEl.classList.add('hidden');
+            }
+          }
+        }
+
+        function startExam() {
+          var nameCheck = validateStudentName(state.student.name);
+          var rollCheck = validateRollNumber(state.student.roll);
+
+          state.formErrors.name = nameCheck.valid ? '' : t(nameCheck.errorKey);
+          state.formErrors.roll = rollCheck.valid ? '' : t(rollCheck.errorKey);
+
+          if (!nameCheck.valid || !rollCheck.valid) {
+            render();
+            return;
+          }
+
+          state.student.name = nameCheck.value;
+          state.student.roll = rollCheck.value;
+          state.currentIndex = 0;
+          state.answers = {};
+          state.paletteOpen = false;
+          state.confirmModalOpen = false;
+          state.autoSubmitted = false;
+          state.submittedAt = null;
+          state.reviewFilter = 'all';
+          state.remainingSeconds = Math.max(60, state.examMeta.durationMinutes * 60);
+          state.step = 'exam';
+
+          stopTimer();
+          state.timerId = setInterval(function () {
+            if (state.step !== 'exam') {
+              stopTimer();
+              return;
+            }
+            state.remainingSeconds -= 1;
+            if (state.remainingSeconds <= 0) {
+              state.remainingSeconds = 0;
+              submitExam(true);
+            } else {
+              updateTimerDomOnly();
+            }
+          }, 1000);
+
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function submitExam(isAuto) {
+          stopTimer();
+          state.confirmModalOpen = false;
+          state.paletteOpen = false;
+          state.autoSubmitted = Boolean(isAuto);
+          state.submittedAt = new Date();
+          state.reviewFilter = 'all';
+          state.step = 'result';
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function retakePractice() {
+          stopTimer();
+          state.answers = {};
+          state.currentIndex = 0;
+          state.autoSubmitted = false;
+          state.submittedAt = null;
+          state.confirmModalOpen = false;
+          state.paletteOpen = false;
+          state.reviewFilter = 'all';
+          state.formErrors = { name: '', roll: '' };
+          state.step = 'entry';
+          render();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function computeResults() {
+          var total = state.questions.length;
+          var correct = 0;
+          var wrong = 0;
+          var unattempted = 0;
+
+          for (var i = 0; i < total; i++) {
+            var q = state.questions[i];
+            var chosen = state.answers[q.id];
+            if (!chosen) {
+              unattempted += 1;
+            } else if (chosen === q.correct_option) {
+              correct += 1;
+            } else {
+              wrong += 1;
+            }
+          }
+
+          var attempted = correct + wrong;
+          var percentage = total > 0 ? Math.round((correct / total) * 100) : 0;
+          var accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+
+          var tierKey = 'tierPractice';
+          if (percentage >= 85) tierKey = 'tierExcellent';
+          else if (percentage >= 65) tierKey = 'tierVeryGood';
+          else if (percentage >= 40) tierKey = 'tierGood';
+
+          return {
+            total: total,
+            correct: correct,
+            wrong: wrong,
+            unattempted: unattempted,
+            attempted: attempted,
+            percentage: percentage,
+            accuracy: accuracy,
+            tierKey: tierKey,
+          };
+        }
+
+        function toggleLanguage() {
+          state.lang = state.lang === 'hi' ? 'en' : 'hi';
+          document.documentElement.lang = state.lang;
+          // Refresh any visible validation messages in new language
+          if (state.step === 'entry' && (state.formErrors.name || state.formErrors.roll)) {
+            var nc = validateStudentName(state.student.name);
+            var rc = validateRollNumber(state.student.roll);
+            state.formErrors.name = nc.valid ? '' : t(nc.errorKey);
+            state.formErrors.roll = rc.valid ? '' : t(rc.errorKey);
+          }
+          render();
+        }
+
+        function toggleTheme() {
+          state.dark = !state.dark;
+          document.documentElement.classList.toggle('dark', state.dark);
+          try {
+            localStorage.setItem('cpa_portal_theme', state.dark ? 'dark' : 'light');
+          } catch (e) {
+            /* ignore storage errors */
+          }
+          render();
+        }
+
+        // =========================================================================
+        // 7. SAFE DOM BUILDERS (100% XSS-SAFE: ZERO innerHTML USAGE ANYWHERE)
+        // =========================================================================
+
+        function el(tag, className, text) {
+          var node = document.createElement(tag);
+          if (className) node.className = className;
+          if (text !== undefined && text !== null) {
+            node.textContent = String(text);
+          }
+          return node;
+        }
+
+        function svgEl(tag, attrs) {
+          var node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+          if (attrs) {
+            var keys = Object.keys(attrs);
+            for (var i = 0; i < keys.length; i++) {
+              node.setAttribute(keys[i], String(attrs[keys[i]]));
+            }
+          }
+          return node;
+        }
+
+        function createIcon(name, className) {
+          var svg = svgEl('svg', {
+            viewBox: '0 0 24 24',
+            fill: 'none',
+            stroke: 'currentColor',
+            'stroke-width': '2',
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+            class: className || 'w-5 h-5',
+            'aria-hidden': 'true',
+          });
+
+          if (name === 'sun') {
+            svg.appendChild(svgEl('circle', { cx: 12, cy: 12, r: 4 }));
+            svg.appendChild(svgEl('path', { d: 'M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41' }));
+          } else if (name === 'moon') {
+            svg.appendChild(svgEl('path', { d: 'M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z' }));
+          } else if (name === 'clock') {
+            svg.appendChild(svgEl('circle', { cx: 12, cy: 12, r: 9 }));
+            svg.appendChild(svgEl('path', { d: 'M12 7v5l3 2' }));
+          } else if (name === 'grid') {
+            svg.appendChild(svgEl('rect', { x: 3, y: 3, width: 7, height: 7, rx: 1.5 }));
+            svg.appendChild(svgEl('rect', { x: 14, y: 3, width: 7, height: 7, rx: 1.5 }));
+            svg.appendChild(svgEl('rect', { x: 3, y: 14, width: 7, height: 7, rx: 1.5 }));
+            svg.appendChild(svgEl('rect', { x: 14, y: 14, width: 7, height: 7, rx: 1.5 }));
+          } else if (name === 'check') {
+            svg.appendChild(svgEl('path', { d: 'M20 6 9 17l-5-5' }));
+          } else if (name === 'x') {
+            svg.appendChild(svgEl('path', { d: 'M18 6 6 18M6 6l12 12' }));
+          } else if (name === 'minus') {
+            svg.appendChild(svgEl('path', { d: 'M5 12h14' }));
+          } else if (name === 'arrow-left') {
+            svg.appendChild(svgEl('path', { d: 'm15 18-6-6 6-6' }));
+          } else if (name === 'arrow-right') {
+            svg.appendChild(svgEl('path', { d: 'm9 18 6-6-6-6' }));
+          } else if (name === 'rotate') {
+            svg.appendChild(svgEl('path', { d: 'M3 12a9 9 0 1 0 3-6.7L3 8' }));
+            svg.appendChild(svgEl('path', { d: 'M3 3v5h5' }));
+          } else if (name === 'shield') {
+            svg.appendChild(svgEl('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }));
+            svg.appendChild(svgEl('path', { d: 'm9 12 2 2 4-4' }));
+          } else if (name === 'award') {
+            svg.appendChild(svgEl('circle', { cx: 12, cy: 8, r: 6 }));
+            svg.appendChild(svgEl('path', { d: 'M15.477 12.89 17 22l-5-3-5 3 1.523-9.11' }));
+          } else if (name === 'book') {
+            svg.appendChild(svgEl('path', { d: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20' }));
+          } else if (name === 'alert') {
+            svg.appendChild(svgEl('circle', { cx: 12, cy: 12, r: 9 }));
+            svg.appendChild(svgEl('path', { d: 'M12 8v4M12 16h.01' }));
+          }
+          return svg;
+        }
+
+        // Royal Blue & Gold Coaching Crest (Logo with Resilient Fallback)
+        function createCoachingLogo(sizeClass) {
+          var box = el(
+            'div',
+            (sizeClass || 'w-11 h-11') +
+              ' rounded-xl shrink-0 overflow-hidden bg-gradient-to-br from-royal-900 to-royal-800 border border-gold-500/40 flex items-center justify-center shadow-sm'
+          );
+
+          function mountFallback() {
+            box.textContent = '';
+            var crest = svgEl('svg', {
+              viewBox: '0 0 32 32',
+              fill: 'none',
+              class: 'w-6 h-6',
+              'aria-hidden': 'true',
+            });
+            crest.appendChild(
+              svgEl('path', {
+                d: 'M16 4L5 9.5L16 15L27 9.5L16 4Z',
+                fill: '#F59E0B',
+              })
+            );
+            crest.appendChild(
+              svgEl('path', {
+                d: 'M8.5 13V20.5C8.5 22.8 11.8 25 16 25C20.2 25 23.5 22.8 23.5 20.5V13L16 16.8L8.5 13Z',
+                fill: '#FFFFFF',
+                'fill-opacity': '0.92',
+              })
+            );
+            box.appendChild(crest);
+          }
+
+          if (state.branding.logoUrl && state.branding.logoValid) {
+            var img = document.createElement('img');
+            img.src = state.branding.logoUrl;
+            img.alt = state.branding.coachingName;
+            img.referrerPolicy = 'no-referrer';
+            img.className = 'w-full h-full object-cover bg-white';
+            img.onerror = function () {
+              state.branding.logoValid = false;
+              mountFallback();
+            };
+            box.appendChild(img);
+          } else {
+            mountFallback();
+          }
+
+          return box;
+        }
+
+        function createUtilityButtons() {
+          var group = el('div', 'flex items-center gap-2 shrink-0');
+
+          // Hindi / EN Toggle Button
+          var langBtn = el(
+            'button',
+            'min-h-[40px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-royal-900 dark:text-gold-400 text-xs font-bold tracking-wide hover:bg-royal-50 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 transition-colors whitespace-nowrap shrink-0'
+          );
+          langBtn.type = 'button';
+          langBtn.setAttribute('aria-label', t('langLabel'));
+          langBtn.textContent = state.lang === 'hi' ? 'हिंदी / EN' : 'EN / हिंदी';
+          langBtn.addEventListener('click', toggleLanguage);
+          group.appendChild(langBtn);
+
+          // Dark / Light Theme Toggle Button
+          var themeBtn = el(
+            'button',
+            'min-h-[40px] min-w-[40px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-gold-400 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 transition-colors shrink-0'
+          );
+          themeBtn.type = 'button';
+          themeBtn.setAttribute('aria-label', state.dark ? t('themeToLight') : t('themeToDark'));
+          themeBtn.appendChild(createIcon(state.dark ? 'sun' : 'moon', 'w-4 h-4'));
+          themeBtn.addEventListener('click', toggleTheme);
+          group.appendChild(themeBtn);
+
+          return group;
+        }
+
+        // Top Mode Indicator Strip (Preview Demo Mode vs Live Mode — clean, restrained, compact)
+        function createModeStrip() {
+          var isDemo = state.mode === 'demo';
+          var strip = el(
+            'div',
+            'w-full border-b text-xs ' +
+              (isDemo
+                ? 'bg-gold-50/90 border-gold-200 text-gold-700 dark:bg-amber-950/40 dark:border-amber-900/60 dark:text-amber-300'
+                : 'bg-royal-900 border-royal-800 text-blue-100 dark:bg-royal-950 dark:border-royal-900 dark:text-blue-200')
+          );
+
+          var inner = el(
+            'div',
+            'max-w-6xl mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-between gap-3 flex-wrap'
+          );
+
+          var left = el('div', 'flex items-center gap-2 min-w-0');
+          var modeLabel = el('span', 'font-bold whitespace-nowrap', isDemo ? t('previewDemoMode') : t('liveExamMode'));
+          var sep = el('span', 'opacity-50 hidden sm:inline', '·');
+          var hint = el('span', 'opacity-90 truncate hidden sm:inline', isDemo ? t('demoHint') : t('liveHint'));
+          left.appendChild(modeLabel);
+          left.appendChild(sep);
+          left.appendChild(hint);
+
+          inner.appendChild(left);
+
+          if (state.urlWarning) {
+            inner.appendChild(el('span', 'text-[11px] font-medium opacity-90', t('invalidUrlWarning')));
+          }
+
+          strip.appendChild(inner);
+          return strip;
+        }
+
+        // Standard Header for Entry / Result / Loading / Error Views
+        function createStandardHeader() {
+          var wrap = el('div', 'sticky top-0 z-30');
+          wrap.appendChild(createModeStrip());
+
+          var header = el(
+            'header',
+            'bg-white/95 dark:bg-[#0B1329]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800'
+          );
+          var inner = el(
+            'div',
+            'max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4'
+          );
+
+          var brand = el('div', 'flex items-center gap-3 min-w-0');
+          brand.appendChild(createCoachingLogo('w-9 h-9 sm:w-10 sm:h-10'));
+          var titleWrap = el('div', 'min-w-0');
+          titleWrap.appendChild(
+            el(
+              'div',
+              'text-sm sm:text-base font-extrabold text-royal-900 dark:text-white tracking-tight truncate',
+              state.branding.coachingName
+            )
+          );
+          brand.appendChild(titleWrap);
+
+          inner.appendChild(brand);
+          inner.appendChild(createUtilityButtons());
+          header.appendChild(inner);
+          wrap.appendChild(header);
+          return wrap;
+        }
+
+        // =========================================================================
+        // 8. STEP 0: LOADING / ERROR / EMPTY VIEWS
+        // =========================================================================
+
+        function renderLoadingView(root) {
+          root.appendChild(createStandardHeader());
+          var main = el('main', 'flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-16 flex items-center justify-center');
+          var card = el(
+            'div',
+            'w-full max-w-md bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center shadow-sm'
+          );
+          var spinner = el(
+            'div',
+            'w-10 h-10 mx-auto mb-5 rounded-full border-4 border-royal-100 dark:border-slate-700 border-t-royal-900 dark:border-t-gold-400 animate-spin'
+          );
+          card.appendChild(spinner);
+          card.appendChild(el('h1', 'text-lg font-bold text-slate-900 dark:text-white mb-2', t('loadingExam')));
+          card.appendChild(el('p', 'text-sm text-slate-600 dark:text-slate-400', t('loadingSub')));
+          main.appendChild(card);
+          root.appendChild(main);
+        }
+
+        function renderEmptyOrErrorView(root) {
+          root.appendChild(createStandardHeader());
+          var main = el('main', 'flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-16 flex items-center justify-center');
+          var card = el(
+            'div',
+            'w-full max-w-lg bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center shadow-sm'
+          );
+          var iconBox = el(
+            'div',
+            'w-12 h-12 mx-auto mb-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-gold-600 dark:text-gold-400 flex items-center justify-center border border-gold-200 dark:border-amber-800/60'
+          );
+          iconBox.appendChild(createIcon('alert', 'w-6 h-6'));
+          card.appendChild(iconBox);
+
+          var isError = state.step === 'error';
+          card.appendChild(
+            el('h1', 'text-xl font-bold text-slate-900 dark:text-white mb-2', isError ? t('errorTitle') : t('emptyTitle'))
+          );
+          var descText = isError
+            ? state.errorMessage || t('emptyDesc')
+            : state.errorMessage === 'no_demo'
+            ? t('noDemoDesc')
+            : t('emptyDesc');
+          card.appendChild(el('p', 'text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6', descText));
+
+          var retryBtn = el(
+            'button',
+            'min-h-[44px] px-6 rounded-xl bg-royal-900 hover:bg-royal-800 text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500'
+          );
+          retryBtn.type = 'button';
+          retryBtn.appendChild(createIcon('rotate', 'w-4 h-4'));
+          retryBtn.appendChild(el('span', '', t('retryBtn')));
+          retryBtn.addEventListener('click', initializePortal);
+          card.appendChild(retryBtn);
+
+          main.appendChild(card);
+          root.appendChild(main);
+        }
+
+        // =========================================================================
+        // 9. STEP 1: CLEAN EXAM ENTRY SCREEN
+        // =========================================================================
+
+        function renderEntryView(root) {
+          root.appendChild(createStandardHeader());
+
+          var main = el('main', 'flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10');
+          var grid = el('div', 'grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start');
+
+          // LEFT COLUMN (7 cols on desktop): Official Exam Briefing Card
+          var leftCol = el('section', 'lg:col-span-7 space-y-6');
+
+          // Hero Briefing Surface in Royal Blue & Gold Accent
+          var heroCard = el(
+            'div',
+            'rounded-2xl overflow-hidden bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 shadow-sm'
+          );
+
+          // Royal Blue Crown Header Band
+          var banner = el(
+            'div',
+            'bg-gradient-to-br from-royal-900 via-royal-900 to-royal-800 px-6 py-6 sm:px-8 sm:py-7 text-white relative'
+          );
+          var goldLine = el('div', 'absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-gold-600 via-gold-400 to-gold-600');
+          banner.appendChild(goldLine);
+
+          var bannerIdentity = el('div', 'flex items-center gap-3.5 mb-4');
+          bannerIdentity.appendChild(createCoachingLogo('w-12 h-12'));
+          var idText = el('div', 'min-w-0');
+          idText.appendChild(
+            el('div', 'text-xs font-medium text-gold-400 tracking-wide', t('portalSubtitle'))
+          );
+          idText.appendChild(
+            el('div', 'text-base sm:text-lg font-bold text-white truncate', state.branding.coachingName)
+          );
+          bannerIdentity.appendChild(idText);
+          banner.appendChild(bannerIdentity);
+
+          var examTitle = state.lang === 'hi' ? state.examMeta.titleHi : state.examMeta.titleEn;
+          banner.appendChild(
+            el('h1', 'text-2xl sm:text-3xl font-extrabold leading-tight text-balance text-white', examTitle)
+          );
+          heroCard.appendChild(banner);
+
+          // Structured Unboxed Exam Metadata Grid (Hairline dividers, zero pill clutter)
+          var metaWrap = el('div', 'p-6 sm:p-8');
+          metaWrap.appendChild(
+            el('h2', 'text-sm font-bold text-slate-500 dark:text-slate-400 mb-4', t('examBriefing'))
+          );
+
+          var chapterText =
+            state.examMeta.chapters && state.examMeta.chapters.length > 0
+              ? state.examMeta.chapters.join(', ')
+              : t('allChapters');
+
+          var specs = [
+            { label: t('classLabel'), value: state.examMeta.className || '—' },
+            {
+              label: t('subjectLabel'),
+              value: (state.lang === 'hi' ? state.examMeta.subjectHi : state.examMeta.subjectEn) || '—',
+            },
+            { label: t('chaptersLabel'), value: chapterText, mono: true },
+            { label: t('questionsLabel'), value: String(state.questions.length), mono: true },
+            {
+              label: t('durationLabel'),
+              value: state.examMeta.durationMinutes + ' ' + t('minutesUnit'),
+              mono: true,
+            },
+            {
+              label: t('yearFilterLabel'),
+              value: state.examMeta.year === 'all' ? t('allYears') : state.examMeta.year,
+              mono: state.examMeta.year !== 'all',
+            },
+          ];
+
+          var specGrid = el('dl', 'grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-5');
+          for (var i = 0; i < specs.length; i++) {
+            var spItem = el('div', 'border-t border-slate-100 dark:border-slate-800 pt-3');
+            spItem.appendChild(el('dt', 'text-xs font-medium text-slate-500 dark:text-slate-400 mb-1', specs[i].label));
+            spItem.appendChild(
+              el(
+                'dd',
+                'text-sm sm:text-base font-bold text-slate-900 dark:text-white ' +
+                  (specs[i].mono ? 'font-mono tabular-nums' : ''),
+                specs[i].value
+              )
+            );
+            specGrid.appendChild(spItem);
+          }
+          metaWrap.appendChild(specGrid);
+          heroCard.appendChild(metaWrap);
+          leftCol.appendChild(heroCard);
+
+          // Concise 3-Point Instructions Block
+          var instCard = el(
+            'div',
+            'rounded-2xl bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 p-6'
+          );
+          var instHeader = el('div', 'flex items-center gap-2 text-royal-900 dark:text-gold-400 mb-3');
+          instHeader.appendChild(createIcon('shield', 'w-4 h-4'));
+          instHeader.appendChild(el('h3', 'text-sm font-bold', t('instructionsTitle')));
+          instCard.appendChild(instHeader);
+
+          var instList = el('ul', 'space-y-2.5 text-sm text-slate-600 dark:text-slate-300');
+          ['inst1', 'inst2', 'inst3'].forEach(function (k, idx) {
+            var li = el('li', 'flex items-start gap-2.5 leading-relaxed');
+            li.appendChild(
+              el(
+                'span',
+                'font-mono text-xs font-bold text-gold-600 dark:text-gold-400 mt-0.5 shrink-0 tabular-nums',
+                '0' + (idx + 1) + '.'
+              )
+            );
+            li.appendChild(el('span', '', t(k)));
+            instList.appendChild(li);
+          });
+          instCard.appendChild(instList);
+          leftCol.appendChild(instCard);
+
+          grid.appendChild(leftCol);
+
+          // RIGHT COLUMN (5 cols on desktop): Student Verification Form
+          var rightCol = el('section', 'lg:col-span-5');
+          var formCard = el(
+            'form',
+            'rounded-2xl bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-sm space-y-5'
+          );
+          formCard.noValidate = true;
+          formCard.addEventListener('submit', function (e) {
+            e.preventDefault();
+            startExam();
+          });
+
+          var formHead = el('div', 'space-y-1.5');
+          formHead.appendChild(
+            el('h2', 'text-lg sm:text-xl font-extrabold text-royal-900 dark:text-white', t('studentEntryHeading'))
+          );
+          formHead.appendChild(
+            el('p', 'text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed', t('studentEntrySub'))
+          );
+          formCard.appendChild(formHead);
+
+          // Field 1: Student Name
+          var nameGroup = el('div', 'space-y-1.5');
+          var nameLabel = el('label', 'block text-sm font-semibold text-slate-800 dark:text-slate-200', t('nameLabel'));
+          nameLabel.htmlFor = 'student-name-input';
+          nameGroup.appendChild(nameLabel);
+
+          var nameInput = document.createElement('input');
+          nameInput.id = 'student-name-input';
+          nameInput.type = 'text';
+          nameInput.autocomplete = 'name';
+          nameInput.maxLength = 60;
+          nameInput.required = true;
+          nameInput.placeholder = t('namePlaceholder');
+          nameInput.value = state.student.name;
+          nameInput.setAttribute('aria-invalid', state.formErrors.name ? 'true' : 'false');
+          nameInput.className =
+            'w-full min-h-[48px] px-4 rounded-xl text-base bg-slate-50 dark:bg-[#081022] text-slate-900 dark:text-white placeholder:text-slate-400 border transition-colors focus:outline-none focus:ring-2 ' +
+            (state.formErrors.name
+              ? 'border-red-500 focus:ring-red-500/30'
+              : 'border-slate-300 dark:border-slate-700 focus:border-royal-800 dark:focus:border-gold-500 focus:ring-royal-800/20 dark:focus:ring-gold-500/20');
+          nameInput.addEventListener('input', function (e) {
+            state.student.name = e.target.value;
+            if (state.formErrors.name) {
+              var check = validateStudentName(state.student.name);
+              if (check.valid) {
+                state.formErrors.name = '';
+                var errNode = document.getElementById('err-student-name');
+                if (errNode) errNode.textContent = '';
+                nameInput.setAttribute('aria-invalid', 'false');
+              }
+            }
+          });
+          nameGroup.appendChild(nameInput);
+
+          var nameErr = el('p', 'text-xs font-medium text-red-600 dark:text-red-400 min-h-[16px]', state.formErrors.name);
+          nameErr.id = 'err-student-name';
+          nameErr.setAttribute('role', 'alert');
+          nameGroup.appendChild(nameErr);
+          formCard.appendChild(nameGroup);
+
+          // Field 2: Roll Number
+          var rollGroup = el('div', 'space-y-1.5');
+          var rollLabel = el('label', 'block text-sm font-semibold text-slate-800 dark:text-slate-200', t('rollLabel'));
+          rollLabel.htmlFor = 'student-roll-input';
+          rollGroup.appendChild(rollLabel);
+
+          var rollInput = document.createElement('input');
+          rollInput.id = 'student-roll-input';
+          rollInput.type = 'text';
+          rollInput.inputMode = 'text';
+          rollInput.maxLength = 24;
+          rollInput.required = true;
+          rollInput.placeholder = t('rollPlaceholder');
+          rollInput.value = state.student.roll;
+          rollInput.setAttribute('aria-invalid', state.formErrors.roll ? 'true' : 'false');
+          rollInput.className =
+            'w-full min-h-[48px] px-4 rounded-xl text-base font-mono tabular-nums bg-slate-50 dark:bg-[#081022] text-slate-900 dark:text-white placeholder:font-sans placeholder:text-slate-400 border transition-colors focus:outline-none focus:ring-2 ' +
+            (state.formErrors.roll
+              ? 'border-red-500 focus:ring-red-500/30'
+              : 'border-slate-300 dark:border-slate-700 focus:border-royal-800 dark:focus:border-gold-500 focus:ring-royal-800/20 dark:focus:ring-gold-500/20');
+          rollInput.addEventListener('input', function (e) {
+            state.student.roll = e.target.value;
+            if (state.formErrors.roll) {
+              var check = validateRollNumber(state.student.roll);
+              if (check.valid) {
+                state.formErrors.roll = '';
+                var errNode = document.getElementById('err-student-roll');
+                if (errNode) errNode.textContent = '';
+                rollInput.setAttribute('aria-invalid', 'false');
+              }
+            }
+          });
+          rollGroup.appendChild(rollInput);
+
+          var rollErr = el('p', 'text-xs font-medium text-red-600 dark:text-red-400 min-h-[16px]', state.formErrors.roll);
+          rollErr.id = 'err-student-roll';
+          rollErr.setAttribute('role', 'alert');
+          rollGroup.appendChild(rollErr);
+          formCard.appendChild(rollGroup);
+
+          // Primary CTA: Start Exam
+          var submitBtn = el(
+            'button',
+            'w-full min-h-[50px] px-6 rounded-xl bg-royal-900 hover:bg-royal-800 active:scale-[0.99] text-white font-bold text-base shadow-sm flex items-center justify-center gap-2.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-gold-500 dark:focus-visible:ring-offset-[#0F1933]'
+          );
+          submitBtn.type = 'submit';
+          submitBtn.appendChild(el('span', '', t('startExamBtn')));
+          submitBtn.appendChild(createIcon('arrow-right', 'w-5 h-5 text-gold-400'));
+          formCard.appendChild(submitBtn);
+
+          rightCol.appendChild(formCard);
+          grid.appendChild(rightCol);
+          main.appendChild(grid);
+          root.appendChild(main);
+
+          // Quiet Privacy Footer
+          var footer = el(
+            'footer',
+            'border-t border-slate-200 dark:border-slate-800 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400'
+          );
+          footer.textContent = t('privacyFooter');
+          root.appendChild(footer);
+        }
+
+        // =========================================================================
+        // 10. STEP 2: DISTRACTION-FREE MCQ EXAM INTERFACE
+        // =========================================================================
+
+        function buildPaletteGrid(onSelectClose) {
+          var wrap = el('div', 'space-y-4');
+
+          // Legend (Dual-coded with explicit text & counts, never hue-only)
+          var answeredCount = Object.keys(state.answers).length;
+          var totalCount = state.questions.length;
+          var unansweredCount = totalCount - answeredCount;
+
+          var legend = el('div', 'grid grid-cols-3 gap-2 text-xs');
+          var legItems = [
+            {
+              label: t('answeredLabel'),
+              count: answeredCount,
+              cls: 'bg-royal-900 text-white dark:bg-gold-500 dark:text-royal-950',
+            },
+            {
+              label: t('unansweredLabel'),
+              count: unansweredCount,
+              cls: 'bg-slate-100 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
+            },
+            {
+              label: t('currentLabel'),
+              count: state.currentIndex + 1,
+              cls: 'bg-gold-100 text-gold-700 border-2 border-gold-500 dark:bg-royal-900 dark:text-gold-400 dark:border-gold-400',
+            },
+          ];
+
+          for (var l = 0; l < legItems.length; l++) {
+            var item = el('div', 'flex items-center gap-1.5');
+            item.appendChild(
+              el(
+                'span',
+                'w-5 h-5 rounded-md text-[11px] font-mono font-bold tabular-nums flex items-center justify-center shrink-0 ' +
+                  legItems[l].cls,
+                String(legItems[l].count)
+              )
+            );
+            item.appendChild(el('span', 'text-slate-600 dark:text-slate-300 truncate', legItems[l].label));
+            legend.appendChild(item);
+          }
+          wrap.appendChild(legend);
+
+          // Numbered Grid Buttons
+          var numGrid = el('div', 'grid grid-cols-5 sm:grid-cols-6 lg:grid-cols-5 gap-2 max-h-64 overflow-y-auto portal-scroll p-0.5');
+          for (var i = 0; i < state.questions.length; i++) {
+            (function (idx) {
+              var q = state.questions[idx];
+              var isCurrent = idx === state.currentIndex;
+              var isAnswered = Boolean(state.answers[q.id]);
+
+              var btnCls =
+                'min-h-[44px] rounded-xl font-mono text-sm font-bold tabular-nums flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 ';
+
+              if (isCurrent) {
+                btnCls +=
+                  'bg-gold-500 text-royal-950 ring-2 ring-royal-900 dark:ring-white shadow-sm';
+              } else if (isAnswered) {
+                btnCls +=
+                  'bg-royal-900 text-white hover:bg-royal-800 dark:bg-royal-800 dark:text-gold-300 dark:border dark:border-royal-700';
+              } else {
+                btnCls +=
+                  'bg-slate-100 text-slate-700 border border-slate-200 hover:border-royal-800 dark:bg-slate-800/80 dark:text-slate-300 dark:border-slate-700 dark:hover:border-gold-500';
+              }
+
+              var btn = el('button', btnCls, String(idx + 1));
+              btn.type = 'button';
+              btn.setAttribute(
+                'aria-label',
+                t('questionCounter') + ' ' + (idx + 1) + ' — ' + (isAnswered ? t('answeredLabel') : t('unansweredLabel'))
+              );
+              btn.addEventListener('click', function () {
+                state.currentIndex = idx;
+                if (onSelectClose) state.paletteOpen = false;
+                render();
+              });
+              numGrid.appendChild(btn);
+            })(i);
+          }
+          wrap.appendChild(numGrid);
+
+          // Submit Trigger inside Palette
+          var submitAction = el(
+            'button',
+            'w-full min-h-[46px] px-4 rounded-xl bg-gold-600 hover:bg-gold-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-900'
+          );
+          submitAction.type = 'button';
+          submitAction.appendChild(createIcon('check', 'w-4 h-4'));
+          submitAction.appendChild(el('span', '', t('submitExamBtn')));
+          submitAction.addEventListener('click', function () {
+            state.paletteOpen = false;
+            state.confirmModalOpen = true;
+            render();
+          });
+          wrap.appendChild(submitAction);
+
+          return wrap;
+        }
+
+        function renderExamView(root) {
+          var q = state.questions[state.currentIndex];
+          var total = state.questions.length;
+          var answeredCount = Object.keys(state.answers).length;
+          var progressPct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
+
+          // Compact Sticky Top Exam Bar (strictly <= 56px height to keep >= 85% viewport free on mobile)
+          var topWrap = el('header', 'sticky top-0 z-30 bg-white/95 dark:bg-[#0B1329]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800');
+          var topBar = el('div', 'max-w-6xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2');
+
+          // Left: Question Progress Counter + Mobile Palette Trigger
+          var leftCluster = el('div', 'flex items-center gap-2 min-w-0');
+          var counterText = el(
+            'div',
+            'text-sm sm:text-base font-extrabold text-royal-900 dark:text-white font-mono tabular-nums whitespace-nowrap',
+            t('questionCounter') + ' ' + (state.currentIndex + 1) + ' ' + t('ofText') + ' ' + total
+          );
+          leftCluster.appendChild(counterText);
+          topBar.appendChild(leftCluster);
+
+          // Center: Live Countdown Timer
+          var timerWrap = el('div', '');
+          timerWrap.id = 'live-timer-wrap';
+          timerWrap.setAttribute('role', 'timer');
+          timerWrap.setAttribute('aria-live', 'off');
+          timerWrap.appendChild(createIcon('clock', 'w-4 h-4 shrink-0'));
+          var timerText = el('span', '', formatTime(state.remainingSeconds));
+          timerText.id = 'live-timer-text';
+          timerWrap.appendChild(timerText);
+          var timerWarn = el('span', 'hidden text-[11px] font-sans font-semibold ml-1', t('lowTimeWarning'));
+          timerWarn.id = 'live-timer-warn';
+          timerWrap.appendChild(timerWarn);
+          topBar.appendChild(timerWrap);
+
+          // Right: Hindi/EN & Dark/Light Toggles
+          topBar.appendChild(createUtilityButtons());
+          topWrap.appendChild(topBar);
+
+          // Thin 2px Gold Progress Line
+          var progTrack = el('div', 'w-full h-0.5 bg-slate-200 dark:bg-slate-800');
+          var progFill = el('div', 'h-full bg-gold-500 transition-transform duration-200 origin-left');
+          progFill.style.transform = 'scaleX(' + progressPct / 100 + ')';
+          progTrack.appendChild(progFill);
+          topWrap.appendChild(progTrack);
+
+          root.appendChild(topWrap);
+
+          // Main Exam Workspace (2-column on desktop, single-column mobile)
+          var main = el('main', 'flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-8 pb-24 lg:pb-10');
+          var layout = el('div', 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start');
+
+          // Question Column (8 cols on desktop)
+          var qCol = el('section', 'lg:col-span-8 space-y-5');
+
+          // Quiet Contextual Bar (Coaching Name · Mode · Answered Count)
+          var subMeta = el('div', 'flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400');
+          var leftSub = el('div', 'flex items-center gap-2 min-w-0');
+          leftSub.appendChild(el('span', 'font-semibold text-royal-900 dark:text-slate-200 truncate', state.branding.coachingName));
+          leftSub.appendChild(el('span', 'opacity-50', '·'));
+          leftSub.appendChild(
+            el('span', 'whitespace-nowrap', state.mode === 'demo' ? t('previewDemoMode') : t('liveExamMode'))
+          );
+          subMeta.appendChild(leftSub);
+
+          subMeta.appendChild(
+            el(
+              'span',
+              'font-mono tabular-nums whitespace-nowrap',
+              t('answeredLabel') + ': ' + answeredCount + '/' + total
+            )
+          );
+          qCol.appendChild(subMeta);
+
+          // Question Card
+          var qCard = el(
+            'article',
+            'rounded-2xl bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-sm'
+          );
+
+          // Card Header Row: Question index + BSEB Year Tag (when "all" years mode is active)
+          var qHead = el('div', 'flex items-center justify-between gap-3 flex-wrap mb-4 pb-3 border-b border-slate-100 dark:border-slate-800');
+          var qIdxWrap = el('div', 'flex items-center gap-2 text-xs sm:text-sm font-bold text-royal-900 dark:text-gold-400 font-mono tabular-nums');
+          qIdxWrap.appendChild(el('span', '', 'Q' + String(state.currentIndex + 1).padStart(2, '0')));
+          if (q.chapter_number !== null) {
+            qIdxWrap.appendChild(el('span', 'text-slate-400 font-sans font-normal', '·'));
+            qIdxWrap.appendChild(
+              el('span', 'text-slate-500 dark:text-slate-400 font-sans font-medium', t('chapterShort') + ' ' + q.chapter_number)
+            );
+          }
+          qHead.appendChild(qIdxWrap);
+
+          // BSEB Years Tag (Displayed cleanly when "all" years mode is active and years exist)
+          if (state.examMeta.year === 'all' && q.exam_years && q.exam_years.length > 0) {
+            qHead.appendChild(
+              el(
+                'span',
+                'font-mono text-xs font-semibold text-gold-700 dark:text-gold-400 tabular-nums',
+                '[' + t('bsebPrefix') + ': ' + q.exam_years.join(', ') + ']'
+              )
+            );
+          }
+          qCard.appendChild(qHead);
+
+          // Question Stem Text (Strictly textContent — zero innerHTML)
+          var stemText = state.lang === 'hi' ? q.question_hi : q.question_en;
+          qCard.appendChild(
+            el(
+              'h2',
+              'text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-relaxed mb-6',
+              stemText
+            )
+          );
+
+          // 4 Large Tappable Option Cards (A, B, C, D)
+          var optionsWrap = el('div', 'space-y-3');
+          optionsWrap.setAttribute('role', 'radiogroup');
+          optionsWrap.setAttribute('aria-label', t('questionCounter') + ' ' + (state.currentIndex + 1));
+
+          var optionKeys = ['A', 'B', 'C', 'D'];
+          var chosenKey = state.answers[q.id] || '';
+          var optionMap = state.lang === 'hi' ? q.options_hi : q.options_en;
+
+          for (var o = 0; o < optionKeys.length; o++) {
+            (function (optKey) {
+              var isSelected = chosenKey === optKey;
+              var btn = el(
+                'button',
+                'w-full min-h-[58px] p-3.5 sm:p-4 rounded-xl border text-left flex items-center gap-3.5 transition-all active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 ' +
+                  (isSelected
+                    ? 'bg-royal-900 text-white border-royal-900 dark:bg-royal-800 dark:border-gold-500 shadow-sm'
+                    : 'bg-slate-50/70 hover:bg-royal-50/70 text-slate-900 border-slate-200 hover:border-royal-800/40 dark:bg-[#0B142A] dark:hover:bg-royal-950/70 dark:text-slate-100 dark:border-slate-700/80 dark:hover:border-gold-500/50')
+              );
+              btn.type = 'button';
+              btn.setAttribute('role', 'radio');
+              btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+
+              // Letter Indicator Box
+              var letterBox = el(
+                'span',
+                'w-9 h-9 rounded-lg font-mono text-sm font-bold flex items-center justify-center shrink-0 transition-colors ' +
+                  (isSelected
+                    ? 'bg-gold-500 text-royal-950'
+                    : 'bg-white dark:bg-slate-800 text-royal-900 dark:text-gold-400 border border-slate-200 dark:border-slate-700'),
+                optKey
+              );
+              btn.appendChild(letterBox);
+
+              // Option Text
+              var optText = el(
+                'span',
+                'flex-1 text-sm sm:text-base font-medium leading-snug ' +
+                  (isSelected ? 'text-white font-semibold' : 'text-slate-800 dark:text-slate-100'),
+                optionMap[optKey]
+              );
+              btn.appendChild(optText);
+
+              // Explicit Selected Indicator (Dual-coded: Check Icon + Label)
+              if (isSelected) {
+                var selMark = el('span', 'inline-flex items-center gap-1 text-xs font-bold text-gold-400 shrink-0');
+                selMark.appendChild(createIcon('check', 'w-4 h-4'));
+                selMark.appendChild(el('span', 'hidden sm:inline', t('selectedLabel')));
+                btn.appendChild(selMark);
+              }
+
+              btn.addEventListener('click', function () {
+                state.answers[q.id] = optKey;
+                render();
+              });
+
+              optionsWrap.appendChild(btn);
+            })(optionKeys[o]);
+          }
+          qCard.appendChild(optionsWrap);
+
+          // Card Utility Bar: Clear Response
+          var cardFoot = el('div', 'mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 flex-wrap');
+          var clearBtn = el(
+            'button',
+            'min-h-[42px] px-3.5 rounded-lg text-xs sm:text-sm font-semibold border transition-colors inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 ' +
+              (chosenKey
+                ? 'border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                : 'border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed')
+          );
+          clearBtn.type = 'button';
+          clearBtn.disabled = !chosenKey;
+          clearBtn.appendChild(createIcon('x', 'w-4 h-4'));
+          clearBtn.appendChild(el('span', '', t('clearResponseBtn')));
+          clearBtn.addEventListener('click', function () {
+            if (!chosenKey) return;
+            delete state.answers[q.id];
+            render();
+          });
+          cardFoot.appendChild(clearBtn);
+
+          // Desktop Inline Prev / Next Navigation
+          var desktopNav = el('div', 'hidden lg:flex items-center gap-2.5');
+          var dPrev = el(
+            'button',
+            'min-h-[44px] px-4 rounded-xl border text-sm font-semibold inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 ' +
+              (state.currentIndex > 0
+                ? 'border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800'
+                : 'border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed')
+          );
+          dPrev.type = 'button';
+          dPrev.disabled = state.currentIndex === 0;
+          dPrev.appendChild(createIcon('arrow-left', 'w-4 h-4'));
+          dPrev.appendChild(el('span', '', t('prevBtn')));
+          dPrev.addEventListener('click', function () {
+            if (state.currentIndex > 0) {
+              state.currentIndex -= 1;
+              render();
+            }
+          });
+          desktopNav.appendChild(dPrev);
+
+          var isLast = state.currentIndex === total - 1;
+          var dNext = el(
+            'button',
+            'min-h-[44px] px-5 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 ' +
+              (isLast
+                ? 'bg-gold-600 hover:bg-gold-500 text-white'
+                : 'bg-royal-900 hover:bg-royal-800 text-white')
+          );
+          dNext.type = 'button';
+          dNext.appendChild(el('span', '', isLast ? t('submitExamBtn') : t('nextBtn')));
+          dNext.appendChild(createIcon(isLast ? 'check' : 'arrow-right', 'w-4 h-4'));
+          dNext.addEventListener('click', function () {
+            if (isLast) {
+              state.confirmModalOpen = true;
+              render();
+            } else {
+              state.currentIndex += 1;
+              render();
+            }
+          });
+          desktopNav.appendChild(dNext);
+
+          cardFoot.appendChild(desktopNav);
+          qCard.appendChild(cardFoot);
+          qCol.appendChild(qCard);
+          layout.appendChild(qCol);
+
+          // Desktop Sidebar Question Palette (4 cols on desktop)
+          var sideCol = el('aside', 'hidden lg:block lg:col-span-4 sticky top-20');
+          var sideCard = el(
+            'div',
+            'rounded-2xl bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 p-5 shadow-sm'
+          );
+          var sideTitleRow = el('div', 'flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800');
+          sideTitleRow.appendChild(el('h3', 'text-sm font-bold text-royal-900 dark:text-white', t('paletteTitle')));
+          sideTitleRow.appendChild(
+            el('span', 'text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 tabular-nums', answeredCount + '/' + total)
+          );
+          sideCard.appendChild(sideTitleRow);
+          sideCard.appendChild(buildPaletteGrid(false));
+          sideCol.appendChild(sideCard);
+          layout.appendChild(sideCol);
+
+          main.appendChild(layout);
+          root.appendChild(main);
+
+          // Mobile Ergonomic Thumb-Zone Bottom Action Bar (hidden on lg desktop)
+          var mobileBar = el(
+            'div',
+            'lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-[#0B1329]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-3 pt-2 pb-safe'
+          );
+          var mRow = el('div', 'max-w-xl mx-auto grid grid-cols-3 gap-2');
+
+          // Mobile Previous
+          var mPrev = el(
+            'button',
+            'min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 transition-colors ' +
+              (state.currentIndex > 0
+                ? 'border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 active:bg-slate-100 dark:active:bg-slate-800'
+                : 'border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-600 cursor-not-allowed')
+          );
+          mPrev.type = 'button';
+          mPrev.disabled = state.currentIndex === 0;
+          mPrev.appendChild(createIcon('arrow-left', 'w-4 h-4'));
+          mPrev.appendChild(el('span', 'whitespace-nowrap', t('prevBtn')));
+          mPrev.addEventListener('click', function () {
+            if (state.currentIndex > 0) {
+              state.currentIndex -= 1;
+              render();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          });
+          mRow.appendChild(mPrev);
+
+          // Mobile Palette Drawer Trigger
+          var mPal = el(
+            'button',
+            'min-h-[44px] px-3 rounded-xl border border-royal-200 dark:border-slate-700 bg-royal-50 dark:bg-slate-800 text-royal-900 dark:text-gold-400 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors'
+          );
+          mPal.type = 'button';
+          mPal.appendChild(createIcon('grid', 'w-4 h-4'));
+          mPal.appendChild(el('span', 'whitespace-nowrap', t('paletteBtn')));
+          mPal.addEventListener('click', function () {
+            state.paletteOpen = true;
+            render();
+          });
+          mRow.appendChild(mPal);
+
+          // Mobile Next / Submit
+          var mNext = el(
+            'button',
+            'min-h-[44px] px-3 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1 transition-colors ' +
+              (isLast
+                ? 'bg-gold-600 hover:bg-gold-500 text-white'
+                : 'bg-royal-900 hover:bg-royal-800 text-white')
+          );
+          mNext.type = 'button';
+          mNext.appendChild(el('span', 'whitespace-nowrap', isLast ? t('submitExamBtn') : t('nextBtn')));
+          mNext.appendChild(createIcon(isLast ? 'check' : 'arrow-right', 'w-4 h-4'));
+          mNext.addEventListener('click', function () {
+            if (isLast) {
+              state.confirmModalOpen = true;
+              render();
+            } else {
+              state.currentIndex += 1;
+              render();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+          });
+          mRow.appendChild(mNext);
+
+          mobileBar.appendChild(mRow);
+          root.appendChild(mobileBar);
+
+          // Sync timer colors immediately after DOM mount
+          updateTimerDomOnly();
+
+          // Mobile Question Palette Bottom Sheet Drawer
+          if (state.paletteOpen) {
+            var backdrop = el('div', 'lg:hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm flex items-end');
+            backdrop.addEventListener('click', function (e) {
+              if (e.target === backdrop) {
+                state.paletteOpen = false;
+                render();
+              }
+            });
+
+            var sheet = el(
+              'div',
+              'w-full rounded-t-3xl bg-white dark:bg-[#0F1933] border-t border-slate-200 dark:border-slate-700 p-5 pb-safe shadow-2xl'
+            );
+            sheet.setAttribute('role', 'dialog');
+            sheet.setAttribute('aria-modal', 'true');
+            sheet.setAttribute('aria-label', t('paletteTitle'));
+
+            // Grab handle
+            sheet.appendChild(el('div', 'w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 mx-auto mb-4'));
+
+            var sheetHead = el('div', 'flex items-center justify-between mb-4');
+            sheetHead.appendChild(el('h3', 'text-base font-bold text-royal-900 dark:text-white', t('paletteTitle')));
+            var closeSheet = el(
+              'button',
+              'min-h-[40px] min-w-[40px] rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center'
+            );
+            closeSheet.type = 'button';
+            closeSheet.setAttribute('aria-label', t('closeBtn'));
+            closeSheet.appendChild(createIcon('x', 'w-5 h-5'));
+            closeSheet.addEventListener('click', function () {
+              state.paletteOpen = false;
+              render();
+            });
+            sheetHead.appendChild(closeSheet);
+            sheet.appendChild(sheetHead);
+
+            sheet.appendChild(buildPaletteGrid(true));
+            backdrop.appendChild(sheet);
+            root.appendChild(backdrop);
+          }
+
+          // Submit Confirmation Dialog Modal
+          if (state.confirmModalOpen) {
+            var modalBg = el(
+              'div',
+              'fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4'
+            );
+            modalBg.addEventListener('click', function (e) {
+              if (e.target === modalBg) {
+                state.confirmModalOpen = false;
+                render();
+              }
+            });
+
+            var modal = el(
+              'div',
+              'w-full max-w-md rounded-2xl bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-700 p-6 shadow-2xl space-y-5'
+            );
+            modal.setAttribute('role', 'dialog');
+            modal.setAttribute('aria-modal', 'true');
+            modal.setAttribute('aria-labelledby', 'confirm-submit-title');
+
+            var mHead = el('div', 'space-y-1.5');
+            var mTitle = el('h3', 'text-lg font-extrabold text-royal-900 dark:text-white', t('confirmTitle'));
+            mTitle.id = 'confirm-submit-title';
+            mHead.appendChild(mTitle);
+            mHead.appendChild(el('p', 'text-sm text-slate-600 dark:text-slate-400 leading-relaxed', t('confirmDesc')));
+            modal.appendChild(mHead);
+
+            var statRow = el(
+              'div',
+              'grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-[#081022] border border-slate-200 dark:border-slate-800'
+            );
+            var st1 = el('div', 'text-center');
+            st1.appendChild(el('div', 'text-xs text-slate-500 dark:text-slate-400', t('answeredLabel')));
+            st1.appendChild(el('div', 'text-xl font-extrabold font-mono tabular-nums text-royal-900 dark:text-gold-400', String(answeredCount)));
+            statRow.appendChild(st1);
+
+            var st2 = el('div', 'text-center border-l border-slate-200 dark:border-slate-800');
+            st2.appendChild(el('div', 'text-xs text-slate-500 dark:text-slate-400', t('unansweredLabel')));
+            st2.appendChild(el('div', 'text-xl font-extrabold font-mono tabular-nums text-slate-700 dark:text-slate-200', String(total - answeredCount)));
+            statRow.appendChild(st2);
+            modal.appendChild(statRow);
+
+            var btnRow = el('div', 'grid grid-cols-2 gap-3');
+            var cancelBtn = el(
+              'button',
+              'min-h-[46px] px-4 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors'
+            );
+            cancelBtn.type = 'button';
+            cancelBtn.textContent = t('confirmCancel');
+            cancelBtn.addEventListener('click', function () {
+              state.confirmModalOpen = false;
+              render();
+            });
+            btnRow.appendChild(cancelBtn);
+
+            var yesBtn = el(
+              'button',
+              'min-h-[46px] px-4 rounded-xl bg-royal-900 hover:bg-royal-800 text-white text-sm font-bold transition-colors'
+            );
+            yesBtn.type = 'button';
+            yesBtn.textContent = t('confirmSubmit');
+            yesBtn.addEventListener('click', function () {
+              submitExam(false);
+            });
+            btnRow.appendChild(yesBtn);
+
+            modal.appendChild(btnRow);
+            modalBg.appendChild(modal);
+            root.appendChild(modalBg);
+          }
+        }
+
+        // =========================================================================
+        // 11. STEP 3: INSTANT CLIENT-SIDE SCORECARD & DETAILED REVIEW
+        // =========================================================================
+
+        function createScoreRing(percentage) {
+          var size = 116;
+          var stroke = 9;
+          var radius = (size - stroke) / 2;
+          var circumference = 2 * Math.PI * radius;
+          var offset = circumference - (percentage / 100) * circumference;
+
+          var wrap = el('div', 'relative w-[116px] h-[116px] shrink-0 flex items-center justify-center');
+          var svg = svgEl('svg', {
+            width: size,
+            height: size,
+            viewBox: '0 0 ' + size + ' ' + size,
+            class: '-rotate-90',
+            'aria-hidden': 'true',
+          });
+          svg.appendChild(
+            svgEl('circle', {
+              cx: size / 2,
+              cy: size / 2,
+              r: radius,
+              fill: 'none',
+              stroke: 'rgba(255,255,255,0.18)',
+              'stroke-width': stroke,
+            })
+          );
+          svg.appendChild(
+            svgEl('circle', {
+              cx: size / 2,
+              cy: size / 2,
+              r: radius,
+              fill: 'none',
+              stroke: '#F59E0B',
+              'stroke-width': stroke,
+              'stroke-linecap': 'round',
+              'stroke-dasharray': circumference,
+              'stroke-dashoffset': offset,
+            })
+          );
+          wrap.appendChild(svg);
+
+          var centerText = el('div', 'absolute inset-0 flex flex-col items-center justify-center text-white');
+          centerText.appendChild(
+            el('span', 'text-2xl font-extrabold font-mono tabular-nums leading-none', percentage + '%')
+          );
+          centerText.appendChild(el('span', 'text-[10px] font-medium text-blue-100 mt-1', t('percentageLabel')));
+          wrap.appendChild(centerText);
+
+          return wrap;
+        }
+
+        function renderResultView(root) {
+          root.appendChild(createStandardHeader());
+
+          var res = computeResults();
+          var main = el('main', 'flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-9 space-y-8');
+
+          // Auto-submitted notice if timer expired
+          if (state.autoSubmitted) {
+            var notice = el(
+              'div',
+              'rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 px-4 py-3 flex items-center gap-3 text-sm font-medium text-amber-900 dark:text-amber-200'
+            );
+            notice.appendChild(createIcon('clock', 'w-4 h-4 shrink-0 text-gold-600 dark:text-gold-400'));
+            notice.appendChild(el('span', '', t('autoSubmittedBanner')));
+            main.appendChild(notice);
+          }
+
+          // CELEBRATORY ROYAL BLUE & GOLD SCORECARD
+          var scoreCard = el(
+            'section',
+            'rounded-2xl overflow-hidden bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 shadow-sm'
+          );
+
+          // Royal Blue Hero Certificate Top Half
+          var topBand = el(
+            'div',
+            'bg-gradient-to-br from-royal-900 via-royal-900 to-royal-800 px-6 py-7 sm:px-8 sm:py-8 text-white relative'
+          );
+          topBand.appendChild(
+            el('div', 'absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-gold-600 via-gold-400 to-gold-600')
+          );
+
+          var topGrid = el('div', 'flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6');
+
+          // Left: Coaching Identity, Exam Title, Student Name & Roll Number
+          var infoBlock = el('div', 'space-y-4 min-w-0 flex-1');
+
+          var instRow = el('div', 'flex items-center gap-3');
+          instRow.appendChild(createCoachingLogo('w-11 h-11'));
+          var instMeta = el('div', 'min-w-0');
+          instMeta.appendChild(el('div', 'text-xs font-semibold text-gold-400', t('scorecardHeading')));
+          instMeta.appendChild(
+            el('div', 'text-base sm:text-lg font-extrabold text-white truncate', state.branding.coachingName)
+          );
+          instRow.appendChild(instMeta);
+          infoBlock.appendChild(instRow);
+
+          var examTitle = state.lang === 'hi' ? state.examMeta.titleHi : state.examMeta.titleEn;
+          infoBlock.appendChild(el('h1', 'text-xl sm:text-2xl font-extrabold text-balance text-white', examTitle));
+
+          // Student Name, Roll Number & Accuracy Metadata (Clean unboxed typographic row)
+          var studentRow = el('div', 'flex flex-wrap items-center gap-x-5 gap-y-2 pt-1 text-sm text-blue-100');
+          var sName = el('div', '');
+          sName.appendChild(el('span', 'text-blue-200/80 mr-1.5', t('studentLabel') + ':'));
+          sName.appendChild(el('strong', 'font-bold text-white', state.student.name));
+          studentRow.appendChild(sName);
+
+          var sRoll = el('div', '');
+          sRoll.appendChild(el('span', 'text-blue-200/80 mr-1.5', t('rollShortLabel') + ':'));
+          sRoll.appendChild(el('strong', 'font-mono font-bold text-gold-400 tabular-nums', state.student.roll));
+          studentRow.appendChild(sRoll);
+
+          var sTier = el('div', 'inline-flex items-center gap-1.5 font-bold text-gold-400');
+          sTier.appendChild(createIcon('award', 'w-4 h-4'));
+          sTier.appendChild(el('span', '', t(res.tierKey)));
+          studentRow.appendChild(sTier);
+
+          infoBlock.appendChild(studentRow);
+          topGrid.appendChild(infoBlock);
+
+          // Right: Score Ring + Total Score + Accuracy
+          var ringCluster = el('div', 'flex items-center gap-5 self-center sm:self-auto');
+          ringCluster.appendChild(createScoreRing(res.percentage));
+
+          var scoreTextCol = el('div', 'space-y-2.5 text-left');
+          var totBox = el('div', '');
+          totBox.appendChild(el('div', 'text-xs text-blue-200', t('totalScoreLabel')));
+          totBox.appendChild(
+            el('div', 'text-2xl sm:text-3xl font-extrabold font-mono tabular-nums text-white', res.correct + ' / ' + res.total)
+          );
+          scoreTextCol.appendChild(totBox);
+
+          var accBox = el('div', '');
+          accBox.appendChild(el('div', 'text-xs text-blue-200', t('accuracyLabel')));
+          accBox.appendChild(
+            el('div', 'text-base font-bold font-mono tabular-nums text-gold-400', res.accuracy + '%')
+          );
+          scoreTextCol.appendChild(accBox);
+
+          ringCluster.appendChild(scoreTextCol);
+          topGrid.appendChild(ringCluster);
+          topBand.appendChild(topGrid);
+          scoreCard.appendChild(topBand);
+
+          // 3-Box Summary Grid: Correct, Wrong, Unattempted + Retake Practice Action
+          var bottomBand = el('div', 'p-5 sm:p-7 space-y-5');
+          var threeBoxes = el('div', 'grid grid-cols-3 gap-3 sm:gap-4');
+
+          var boxesData = [
+            {
+              label: t('correctLabel'),
+              value: res.correct,
+              icon: 'check',
+              wrapCls: 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/60',
+              textCls: 'text-emerald-700 dark:text-emerald-400',
+            },
+            {
+              label: t('wrongLabel'),
+              value: res.wrong,
+              icon: 'x',
+              wrapCls: 'bg-red-50/70 dark:bg-red-950/30 border-red-200 dark:border-red-900/60',
+              textCls: 'text-red-700 dark:text-red-400',
+            },
+            {
+              label: t('unattemptedLabel'),
+              value: res.unattempted,
+              icon: 'minus',
+              wrapCls: 'bg-slate-100/80 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700',
+              textCls: 'text-slate-700 dark:text-slate-300',
+            },
+          ];
+
+          for (var b = 0; b < boxesData.length; b++) {
+            var bx = el('div', 'rounded-xl border p-3.5 sm:p-4 text-center ' + boxesData[b].wrapCls);
+            var bxHead = el('div', 'flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold mb-1 ' + boxesData[b].textCls);
+            bxHead.appendChild(createIcon(boxesData[b].icon, 'w-4 h-4 shrink-0'));
+            bxHead.appendChild(el('span', '', boxesData[b].label));
+            bx.appendChild(bxHead);
+            bx.appendChild(
+              el('div', 'text-2xl sm:text-3xl font-extrabold font-mono tabular-nums ' + boxesData[b].textCls, String(boxesData[b].value))
+            );
+            threeBoxes.appendChild(bx);
+          }
+          bottomBand.appendChild(threeBoxes);
+
+          // Action Row: Retake Practice (zero server calls)
+          var actionRow = el('div', 'flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1');
+          actionRow.appendChild(
+            el('p', 'text-xs text-slate-500 dark:text-slate-400', t('privacyFooter'))
+          );
+
+          var retakeBtn = el(
+            'button',
+            'min-h-[46px] px-6 rounded-xl bg-royal-900 hover:bg-royal-800 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 shrink-0'
+          );
+          retakeBtn.type = 'button';
+          retakeBtn.appendChild(createIcon('rotate', 'w-4 h-4 text-gold-400'));
+          retakeBtn.appendChild(el('span', '', t('retakeBtn')));
+          retakeBtn.addEventListener('click', retakePractice);
+          actionRow.appendChild(retakeBtn);
+
+          bottomBand.appendChild(actionRow);
+          scoreCard.appendChild(bottomBand);
+          main.appendChild(scoreCard);
+
+          // DETAILED QUESTION-BY-QUESTION REVIEW SECTION
+          var reviewSection = el('section', 'space-y-4');
+
+          var revHeader = el('div', 'flex flex-col sm:flex-row sm:items-center justify-between gap-3');
+          revHeader.appendChild(
+            el('h2', 'text-lg sm:text-xl font-extrabold text-royal-900 dark:text-white', t('reviewHeading'))
+          );
+
+          // Interactive Review Filter Segmented Control
+          var filterBar = el(
+            'div',
+            'inline-flex items-center gap-1 p-1 rounded-xl bg-slate-200/70 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-x-auto max-w-full'
+          );
+          var filters = [
+            { id: 'all', label: t('filterAll') + ' (' + res.total + ')' },
+            { id: 'correct', label: t('correctLabel') + ' (' + res.correct + ')' },
+            { id: 'wrong', label: t('wrongLabel') + ' (' + res.wrong + ')' },
+            { id: 'unattempted', label: t('unattemptedLabel') + ' (' + res.unattempted + ')' },
+          ];
+          for (var f = 0; f < filters.length; f++) {
+            (function (flt) {
+              var active = state.reviewFilter === flt.id;
+              var fBtn = el(
+                'button',
+                'min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 ' +
+                  (active
+                    ? 'bg-white dark:bg-royal-800 text-royal-900 dark:text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'),
+                flt.label
+              );
+              fBtn.type = 'button';
+              fBtn.addEventListener('click', function () {
+                state.reviewFilter = flt.id;
+                render();
+              });
+              filterBar.appendChild(fBtn);
+            })(filters[f]);
+          }
+          revHeader.appendChild(filterBar);
+          reviewSection.appendChild(revHeader);
+
+          // Build Filtered Review Cards
+          var shownCount = 0;
+          for (var i = 0; i < state.questions.length; i++) {
+            var q = state.questions[i];
+            var chosen = state.answers[q.id] || '';
+            var status = !chosen ? 'unattempted' : chosen === q.correct_option ? 'correct' : 'wrong';
+
+            if (state.reviewFilter !== 'all' && state.reviewFilter !== status) {
+              continue;
+            }
+            shownCount += 1;
+
+            var card = el(
+              'article',
+              'rounded-2xl bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 p-5 sm:p-6 space-y-4 shadow-sm'
+            );
+
+            // Review Card Header: Question Number · Status · BSEB Exam Years Tag
+            var head = el('div', 'flex items-center justify-between gap-3 flex-wrap pb-3 border-b border-slate-100 dark:border-slate-800');
+
+            var headLeft = el('div', 'flex items-center gap-2.5 flex-wrap');
+            headLeft.appendChild(
+              el('span', 'font-mono text-sm font-extrabold text-royal-900 dark:text-white tabular-nums', 'Q' + String(i + 1).padStart(2, '0'))
+            );
+            headLeft.appendChild(el('span', 'text-slate-300 dark:text-slate-700', '·'));
+
+            var statusText =
+              status === 'correct'
+                ? t('correctStatus')
+                : status === 'wrong'
+                ? t('wrongStatus')
+                : t('notAttemptedStatus');
+            var statusCls =
+              status === 'correct'
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : status === 'wrong'
+                ? 'text-red-700 dark:text-red-400'
+                : 'text-slate-600 dark:text-slate-400';
+            var statusIconName = status === 'correct' ? 'check' : status === 'wrong' ? 'x' : 'minus';
+
+            var statusEl = el('span', 'inline-flex items-center gap-1 text-xs font-bold ' + statusCls);
+            statusEl.appendChild(createIcon(statusIconName, 'w-3.5 h-3.5'));
+            statusEl.appendChild(el('span', '', statusText));
+            headLeft.appendChild(statusEl);
+            head.appendChild(headLeft);
+
+            if (q.exam_years && q.exam_years.length > 0) {
+              head.appendChild(
+                el(
+                  'span',
+                  'font-mono text-xs font-semibold text-gold-700 dark:text-gold-400 tabular-nums',
+                  '[' + t('bsebPrefix') + ': ' + q.exam_years.join(', ') + ']'
+                )
+              );
+            }
+            card.appendChild(head);
+
+            // Question Text
+            card.appendChild(
+              el(
+                'h3',
+                'text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-relaxed',
+                state.lang === 'hi' ? q.question_hi : q.question_en
+              )
+            );
+
+            // Options Review List
+            var optList = el('div', 'grid grid-cols-1 sm:grid-cols-2 gap-2.5');
+            var optMap = state.lang === 'hi' ? q.options_hi : q.options_en;
+            var optKeys = ['A', 'B', 'C', 'D'];
+
+            for (var k = 0; k < optKeys.length; k++) {
+              var ok = optKeys[k];
+              var isRightOpt = ok === q.correct_option;
+              var isStudentChoice = ok === chosen;
+
+              var rowCls = 'rounded-xl border px-3.5 py-3 flex items-start justify-between gap-2.5 text-sm ';
+              if (isRightOpt) {
+                rowCls +=
+                  'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100';
+              } else if (isStudentChoice && !isRightOpt) {
+                rowCls +=
+                  'bg-red-50 dark:bg-red-950/35 border-red-300 dark:border-red-700 text-red-950 dark:text-red-100';
+              } else {
+                rowCls +=
+                  'bg-slate-50/70 dark:bg-[#0B142A] border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300';
+              }
+
+              var optRow = el('div', rowCls);
+              var optContent = el('div', 'flex items-start gap-2.5 min-w-0');
+              optContent.appendChild(
+                el(
+                  'span',
+                  'font-mono font-bold text-xs w-6 h-6 rounded-md flex items-center justify-center shrink-0 mt-0.5 ' +
+                    (isRightOpt
+                      ? 'bg-emerald-600 text-white'
+                      : isStudentChoice
+                      ? 'bg-red-600 text-white'
+                      : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'),
+                  ok
+                )
+              );
+              optContent.appendChild(el('span', 'leading-snug font-medium', optMap[ok]));
+              optRow.appendChild(optContent);
+
+              // Explicit dual-coded labels (Correct Answer / Your Answer)
+              var tagCol = el('div', 'flex flex-col items-end gap-1 shrink-0 text-[11px] font-bold');
+              if (isStudentChoice && isRightOpt) {
+                var bothTag = el('span', 'inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 whitespace-nowrap');
+                bothTag.appendChild(createIcon('check', 'w-3.5 h-3.5'));
+                bothTag.appendChild(el('span', '', t('yourAnswerTag')));
+                tagCol.appendChild(bothTag);
+              } else if (isRightOpt) {
+                var rightTag = el('span', 'inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 whitespace-nowrap');
+                rightTag.appendChild(createIcon('check', 'w-3.5 h-3.5'));
+                rightTag.appendChild(el('span', '', t('correctAnswerTag')));
+                tagCol.appendChild(rightTag);
+              } else if (isStudentChoice) {
+                var wrongTag = el('span', 'inline-flex items-center gap-1 text-red-700 dark:text-red-400 whitespace-nowrap');
+                wrongTag.appendChild(createIcon('x', 'w-3.5 h-3.5'));
+                wrongTag.appendChild(el('span', '', t('yourAnswerTag')));
+                tagCol.appendChild(wrongTag);
+              }
+              if (tagCol.childNodes.length > 0) {
+                optRow.appendChild(tagCol);
+              }
+              optList.appendChild(optRow);
+            }
+            card.appendChild(optList);
+
+            // Clean Explanation Block (Soft surface contrast + hairline border, no border-l-4 cliché)
+            var expText = state.lang === 'hi' ? q.explanation_hi : q.explanation_en;
+            var expBox = el(
+              'div',
+              'rounded-xl bg-slate-50 dark:bg-[#091124] border border-slate-200/90 dark:border-slate-800 p-4 space-y-1.5'
+            );
+            var expHead = el('div', 'flex items-center gap-1.5 text-xs font-bold text-royal-900 dark:text-gold-400');
+            expHead.appendChild(createIcon('book', 'w-3.5 h-3.5'));
+            expHead.appendChild(el('span', '', t('explanationHeading')));
+            expBox.appendChild(expHead);
+            expBox.appendChild(
+              el(
+                'p',
+                'text-sm text-slate-700 dark:text-slate-300 leading-relaxed',
+                expText || t('noExplanation')
+              )
+            );
+            card.appendChild(expBox);
+
+            reviewSection.appendChild(card);
+          }
+
+          if (shownCount === 0) {
+            var emptyFilter = el(
+              'div',
+              'rounded-2xl bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400',
+              t('noFilterMatch')
+            );
+            reviewSection.appendChild(emptyFilter);
+          }
+
+          main.appendChild(reviewSection);
+          root.appendChild(main);
+        }
+
+        // =========================================================================
+        // 12. MASTER RENDER & KEYBOARD NAVIGATION
+        // =========================================================================
+
+        function render() {
+          var root = document.getElementById('app');
+          if (!root) return;
+          root.textContent = '';
+
+          if (state.step === 'loading') {
+            renderLoadingView(root);
+          } else if (state.step === 'error' || state.step === 'empty') {
+            renderEmptyOrErrorView(root);
+          } else if (state.step === 'entry') {
+            renderEntryView(root);
+          } else if (state.step === 'exam') {
+            renderExamView(root);
+          } else if (state.step === 'result') {
+            renderResultView(root);
+          }
+        }
+
+        // Keyboard shortcuts during active exam (desktop ergonomics)
+        document.addEventListener('keydown', function (e) {
+          if (state.step !== 'exam') return;
+          if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+
+          if (e.key === 'Escape') {
+            if (state.confirmModalOpen || state.paletteOpen) {
+              state.confirmModalOpen = false;
+              state.paletteOpen = false;
+              render();
+            }
+            return;
+          }
+          if (state.confirmModalOpen || state.paletteOpen) return;
+
+          var q = state.questions[state.currentIndex];
+          if (!q) return;
+
+          var keyUpper = e.key.toUpperCase();
+          if (keyUpper === 'A' || e.key === '1') {
+            state.answers[q.id] = 'A';
+            render();
+          } else if (keyUpper === 'B' || e.key === '2') {
+            state.answers[q.id] = 'B';
+            render();
+          } else if (keyUpper === 'C' || e.key === '3') {
+            state.answers[q.id] = 'C';
+            render();
+          } else if (keyUpper === 'D' || e.key === '4') {
+            state.answers[q.id] = 'D';
+            render();
+          } else if (e.key === 'ArrowRight' && state.currentIndex < state.questions.length - 1) {
+            state.currentIndex += 1;
+            render();
+          } else if (e.key === 'ArrowLeft' && state.currentIndex > 0) {
+            state.currentIndex -= 1;
+            render();
+          }
+        });
+
+        // Boot Portal
+        initializePortal();
+      })();
+    </script>
+  </body>
+</html>

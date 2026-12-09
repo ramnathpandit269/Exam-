@@ -1,0 +1,6 @@
+{
+  "name": "Coaching Pro AI — Live Online Exam Portal",
+  "description": "Mobile-first, client-side graded live online MCQ examination portal with Royal Blue & Gold theme, Hindi/English toggle, Dark/Light mode, and read-only Supabase sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
