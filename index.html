@@ -141,7 +141,7 @@
         // =========================================================================
         // 1. LIVE SUPABASE CONFIGURATION (READ-ONLY PUBLIC CLIENT)
         // =========================================================================
-        const SUPABASE_URL = 'https://gnqkdjtjgbgrtbdtxwhu.supabase.co';
+        const SUPABASE_URL = 'https://gnqkdtjgbrgtrbdtxwhu.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_p9xpBLHCElt0OIEIBhwK9g_lJAmmMWw';
 
         let supabaseClient = null;
@@ -159,112 +159,6 @@
           supabaseClient = null;
         }
 
-        // === DEMO DATA START ===
-        const DEMO_EXAM_DATA = {
-          meta: {
-            titleHi: 'बिहार बोर्ड कक्षा 10 विज्ञान — मॉडल टेस्ट',
-            titleEn: 'Bihar Board Class 10 Science — Model Test',
-            className: 'Class 10 (BSEB)',
-            subjectHi: 'विज्ञान (Science)',
-            subjectEn: 'Science (विज्ञान)',
-            chapters: [1, 2, 10, 12],
-            year: 'all',
-            durationMinutes: 10,
-          },
-          questions: [
-            {
-              id: 'demo-1',
-              chapter_number: 10,
-              question_hi: 'प्रकाश के परावर्तन के कितने नियम हैं?',
-              question_en: 'How many laws of reflection of light are there?',
-              options_hi: { A: 'एक (1)', B: 'दो (2)', C: 'तीन (3)', D: 'चार (4)' },
-              options_en: { A: 'One (1)', B: 'Two (2)', C: 'Three (3)', D: 'Four (4)' },
-              correct_option: 'B',
-              exam_years: ['2015', '2018', '2021', '2024'],
-              explanation_hi:
-                'प्रकाश के परावर्तन के दो नियम हैं: (1) आपतित किरण, परावर्तित किरण और आपतन बिंदु पर अभिलंब तीनों एक ही तल में होते हैं। (2) आपतन कोण (∠i) सदैव परावर्तन कोण (∠r) के बराबर होता है।',
-              explanation_en:
-                'There are two laws of reflection: (1) The incident ray, reflected ray, and normal at the point of incidence all lie in the same plane. (2) The angle of incidence (∠i) is always equal to the angle of reflection (∠r).',
-            },
-            {
-              id: 'demo-2',
-              chapter_number: 12,
-              question_hi: 'विद्युत धारा (Electric Current) का SI मात्रक क्या होता है?',
-              question_en: 'What is the SI unit of Electric Current?',
-              options_hi: { A: 'वोल्ट (Volt)', B: 'ओम (Ohm)', C: 'ऐम्पियर (Ampere)', D: 'वाट (Watt)' },
-              options_en: { A: 'Volt', B: 'Ohm', C: 'Ampere', D: 'Watt' },
-              correct_option: 'C',
-              exam_years: ['2016', '2020', '2022', '2026'],
-              explanation_hi:
-                'विद्युत धारा का SI मात्रक ऐम्पियर (A) है। जब किसी चालक के अनुप्रस्थ काट से 1 सेकंड में 1 कूलॉम आवेश प्रवाहित होता है, तो धारा 1 ऐम्पियर कहलाती है (1 A = 1 C/s)।',
-              explanation_en:
-                'The SI unit of electric current is Ampere (A). When 1 coulomb of electric charge flows through a cross-section of a conductor in 1 second, the current is 1 Ampere (1 A = 1 C/s).',
-            },
-            {
-              id: 'demo-3',
-              chapter_number: 2,
-              question_hi: 'शुद्ध जल (Pure Water) का pH मान कितना होता है?',
-              question_en: 'What is the pH value of pure water at 25°C?',
-              options_hi: { A: '5', B: '7', C: '9', D: '14' },
-              options_en: { A: '5', B: '7', C: '9', D: '14' },
-              correct_option: 'B',
-              exam_years: ['2017', '2019', '2023', '2025'],
-              explanation_hi:
-                'शुद्ध जल उदासीन (Neutral) होता है, इसलिए 25°C पर इसका pH मान ठीक 7 होता है। 7 से कम pH अम्लीय और 7 से अधिक pH क्षारीय विलयन को दर्शाता है।',
-              explanation_en:
-                'Pure water is neutral, so its pH value at 25°C is exactly 7. A pH below 7 indicates an acidic solution and above 7 indicates a basic (alkaline) solution.',
-            },
-            {
-              id: 'demo-4',
-              chapter_number: 1,
-              question_hi: 'श्वसन (Respiration) किस प्रकार की रासायनिक अभिक्रिया है?',
-              question_en: 'What type of chemical reaction is Respiration?',
-              options_hi: {
-                A: 'ऊष्माक्षेपी अभिक्रिया (Exothermic)',
-                B: 'संयोजन अभिक्रिया (Combination)',
-                C: 'अपचयन अभिक्रिया (Reduction)',
-                D: 'ऊष्माशोषी अभिक्रिया (Endothermic)',
-              },
-              options_en: {
-                A: 'Exothermic reaction',
-                B: 'Combination reaction',
-                C: 'Reduction reaction',
-                D: 'Endothermic reaction',
-              },
-              correct_option: 'A',
-              exam_years: ['2016', '2021', '2024'],
-              explanation_hi:
-                'श्वसन के दौरान कोशिकाओं में ग्लूकोज ऑक्सीजन से अभिक्रिया कर कार्बन डाइऑक्साइड, जल और ऊर्जा (ATP के रूप में ऊष्मा) मुक्त करता है, अतः यह एक ऊष्माक्षेपी (Exothermic) अभिक्रिया है।',
-              explanation_en:
-                'During respiration, glucose combines with oxygen inside cells to produce carbon dioxide, water, and release energy (heat/ATP). Hence, respiration is an exothermic reaction.',
-            },
-            {
-              id: 'demo-5',
-              chapter_number: 10,
-              question_hi: 'दंत विशेषज्ञ (Dentist) मरीजों के दाँतों का बड़ा प्रतिबिंब देखने के लिए किस दर्पण का उपयोग करते हैं?',
-              question_en: 'Which mirror is used by dentists to see a magnified image of patients’ teeth?',
-              options_hi: {
-                A: 'समतल दर्पण (Plane Mirror)',
-                B: 'अवतल दर्पण (Concave Mirror)',
-                C: 'उत्तल दर्पण (Convex Mirror)',
-                D: 'बेलनाकार दर्पण (Cylindrical Mirror)',
-              },
-              options_en: {
-                A: 'Plane Mirror',
-                B: 'Concave Mirror',
-                C: 'Convex Mirror',
-                D: 'Cylindrical Mirror',
-              },
-              correct_option: 'B',
-              exam_years: ['2018', '2022', '2025'],
-              explanation_hi:
-                'जब वस्तु अवतल दर्पण (Concave Mirror) के ध्रुव और फोकस के बीच रखी जाती है, तो इसका सीधा, आभासी और बड़ा प्रतिबिंब बनता है। इसी गुण के कारण दंत विशेषज्ञ अवतल दर्पण का उपयोग करते हैं।',
-              explanation_en:
-                'When an object is placed between the pole and focus of a concave mirror, it forms an erect, virtual, and magnified image. Therefore, dentists use a concave mirror to inspect teeth clearly.',
-            },
-          ],
-        };
-        // === DEMO DATA END ===
 
         // =========================================================================
         // 2. BILINGUAL UI DICTIONARY (HINDI / ENGLISH)
@@ -272,10 +166,6 @@
         const I18N = {
           hi: {
             portalSubtitle: 'ऑनलाइन परीक्षा पोर्टल',
-            previewDemoMode: 'प्रीव्यू डेमो मोड',
-            liveExamMode: 'लाइव परीक्षा मोड',
-            demoHint: 'URL पैरामीटर नहीं मिले — डेमो प्रश्न लोड किए गए हैं',
-            liveHint: 'लाइव Supabase प्रश्न बैंक से जुड़ा हुआ',
             langToggle: 'EN',
             langLabel: 'भाषा बदलें (English)',
             themeToDark: 'डार्क मोड',
@@ -283,9 +173,9 @@
             loadingExam: 'परीक्षा विवरण और प्रश्न लोड हो रहे हैं...',
             loadingSub: 'कृपया प्रतीक्षा करें, सुरक्षित रीड-ओनली कनेक्शन स्थापित हो रहा है।',
             errorTitle: 'परीक्षा लोड नहीं हो सकी',
-            emptyTitle: 'कोई प्रश्न नहीं मिला',
-            emptyDesc: 'दिए गए कक्षा, विषय, अध्याय या वर्ष फ़िल्टर के लिए प्रश्न उपलब्ध नहीं हैं। कृपया अपने कोचिंग द्वारा दिए गए सही परीक्षा लिंक की जाँच करें।',
-            noDemoDesc: 'कोई परीक्षा लिंक पैरामीटर नहीं मिला। कृपया अपने कोचिंग द्वारा साझा किए गए वैध परीक्षा लिंक से खोलें।',
+            emptyTitle: 'परीक्षा उपलब्ध नहीं है',
+            emptyDesc: 'परीक्षा लिंक अमान्य है या इस अध्याय के प्रश्न अभी उपलब्ध नहीं हैं',
+            emptySub: 'कृपया अपने कोचिंग संस्थान द्वारा साझा किए गए सही ऑनलाइन परीक्षा लिंक से पुनः खोलें।',
             retryBtn: 'पुनः प्रयास करें',
             examBriefing: 'परीक्षा विवरण',
             classLabel: 'कक्षा',
@@ -363,10 +253,6 @@
           },
           en: {
             portalSubtitle: 'Live Online Exam Portal',
-            previewDemoMode: 'Preview Demo Mode',
-            liveExamMode: 'Live Exam Mode',
-            demoHint: 'No URL parameters detected — sample BSEB questions loaded',
-            liveHint: 'Connected to live read-only Supabase question bank',
             langToggle: 'हिंदी',
             langLabel: 'Switch language to Hindi',
             themeToDark: 'Dark mode',
@@ -374,9 +260,9 @@
             loadingExam: 'Loading exam details & questions...',
             loadingSub: 'Please wait while a secure read-only connection is established.',
             errorTitle: 'Unable to Load Exam',
-            emptyTitle: 'No Questions Found',
-            emptyDesc: 'No matching questions were found for the specified class, subject, chapters, or year. Please verify your exam link.',
-            noDemoDesc: 'No exam link parameters were found. Please open the valid exam link shared by your coaching institute.',
+            emptyTitle: 'Exam Unavailable',
+            emptyDesc: 'The exam link is invalid or questions for this chapter are not available yet.',
+            emptySub: 'Please reopen the portal using the valid online exam link shared by your coaching institute.',
             retryBtn: 'Try Again',
             examBriefing: 'Exam Overview',
             classLabel: 'Class',
@@ -460,7 +346,6 @@
         const state = {
           lang: 'hi',
           dark: document.documentElement.classList.contains('dark'),
-          mode: 'demo', // 'demo' | 'live'
           step: 'loading', // 'loading' | 'error' | 'empty' | 'entry' | 'exam' | 'result'
           errorMessage: '',
           urlWarning: false,
@@ -905,40 +790,11 @@
           await fetchCoachingBranding();
 
           if (!parsed.hasExamParams) {
-            // PREVIEW DEMO MODE (only when no ?class= or ?data= is present)
-            if (typeof DEMO_EXAM_DATA !== 'undefined' && DEMO_EXAM_DATA && Array.isArray(DEMO_EXAM_DATA.questions)) {
-              state.mode = 'demo';
-              state.examMeta = {
-                titleHi: DEMO_EXAM_DATA.meta.titleHi,
-                titleEn: DEMO_EXAM_DATA.meta.titleEn,
-                className: DEMO_EXAM_DATA.meta.className,
-                subjectHi: DEMO_EXAM_DATA.meta.subjectHi,
-                subjectEn: DEMO_EXAM_DATA.meta.subjectEn,
-                chapters: DEMO_EXAM_DATA.meta.chapters.slice(),
-                year: DEMO_EXAM_DATA.meta.year,
-                durationMinutes: DEMO_EXAM_DATA.meta.durationMinutes,
-              };
-              state.questions = DEMO_EXAM_DATA.questions
-                .map(function (q, idx) {
-                  return normalizeQuestionRow(q, idx);
-                })
-                .filter(Boolean);
-              state.step = 'entry';
-              render();
-              return;
-            } else {
-              // If the user removed the DEMO DATA block later and opened without URL params
-              state.mode = 'live';
-              state.questions = [];
-              state.step = 'empty';
-              state.errorMessage = 'no_demo';
-              render();
-              return;
-            }
+            state.questions = [];
+            state.step = 'empty';
+            render();
+            return;
           }
-
-          // LIVE EXAM MODE
-          state.mode = 'live';
 
           // Handle optional ?data= encoded exam bundle
           if (parsed.hasData) {
@@ -1347,49 +1203,16 @@
           return group;
         }
 
-        // Top Mode Indicator Strip (Preview Demo Mode vs Live Mode — clean, restrained, compact)
-        function createModeStrip() {
-          var isDemo = state.mode === 'demo';
-          var strip = el(
-            'div',
-            'w-full border-b text-xs ' +
-              (isDemo
-                ? 'bg-gold-50/90 border-gold-200 text-gold-700 dark:bg-amber-950/40 dark:border-amber-900/60 dark:text-amber-300'
-                : 'bg-royal-900 border-royal-800 text-blue-100 dark:bg-royal-950 dark:border-royal-900 dark:text-blue-200')
-          );
-
-          var inner = el(
-            'div',
-            'max-w-6xl mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-between gap-3 flex-wrap'
-          );
-
-          var left = el('div', 'flex items-center gap-2 min-w-0');
-          var modeLabel = el('span', 'font-bold whitespace-nowrap', isDemo ? t('previewDemoMode') : t('liveExamMode'));
-          var sep = el('span', 'opacity-50 hidden sm:inline', '·');
-          var hint = el('span', 'opacity-90 truncate hidden sm:inline', isDemo ? t('demoHint') : t('liveHint'));
-          left.appendChild(modeLabel);
-          left.appendChild(sep);
-          left.appendChild(hint);
-
-          inner.appendChild(left);
-
-          if (state.urlWarning) {
-            inner.appendChild(el('span', 'text-[11px] font-medium opacity-90', t('invalidUrlWarning')));
-          }
-
-          strip.appendChild(inner);
-          return strip;
-        }
-
         // Standard Header for Entry / Result / Loading / Error Views
         function createStandardHeader() {
-          var wrap = el('div', 'sticky top-0 z-30');
-          wrap.appendChild(createModeStrip());
-
           var header = el(
             'header',
-            'bg-white/95 dark:bg-[#0B1329]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800'
+            'sticky top-0 z-30 bg-white/95 dark:bg-[#0B1329]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800'
           );
+          header.appendChild(
+            el('div', 'w-full h-1 bg-gradient-to-r from-royal-900 via-gold-500 to-royal-900')
+          );
+
           var inner = el(
             'div',
             'max-w-6xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-4'
@@ -1410,8 +1233,7 @@
           inner.appendChild(brand);
           inner.appendChild(createUtilityButtons());
           header.appendChild(inner);
-          wrap.appendChild(header);
-          return wrap;
+          return header;
         }
 
         // =========================================================================
@@ -1438,41 +1260,70 @@
 
         function renderEmptyOrErrorView(root) {
           root.appendChild(createStandardHeader());
-          var main = el('main', 'flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-16 flex items-center justify-center');
+          var main = el('main', 'flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-12 sm:py-16 flex items-center justify-center');
           var card = el(
             'div',
-            'w-full max-w-lg bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center shadow-sm'
+            'w-full max-w-lg rounded-2xl overflow-hidden bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 shadow-sm'
           );
+
+          // Royal Blue & Gold Header Band
+          var topBand = el(
+            'div',
+            'bg-gradient-to-br from-royal-900 via-royal-900 to-royal-800 px-6 py-6 text-white relative flex items-center gap-3.5'
+          );
+          topBand.appendChild(
+            el('div', 'absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-gold-600 via-gold-400 to-gold-600')
+          );
+          topBand.appendChild(createCoachingLogo('w-12 h-12'));
+          var brandInfo = el('div', 'min-w-0 text-left');
+          brandInfo.appendChild(el('div', 'text-xs font-semibold text-gold-400', t('portalSubtitle')));
+          brandInfo.appendChild(
+            el('div', 'text-base sm:text-lg font-extrabold text-white truncate', state.branding.coachingName)
+          );
+          topBand.appendChild(brandInfo);
+          card.appendChild(topBand);
+
+          // Message Body
+          var body = el('div', 'p-6 sm:p-8 text-center');
           var iconBox = el(
             'div',
-            'w-12 h-12 mx-auto mb-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-gold-600 dark:text-gold-400 flex items-center justify-center border border-gold-200 dark:border-amber-800/60'
+            'w-12 h-12 mx-auto mb-4 rounded-xl bg-gold-50 dark:bg-amber-950/50 text-gold-600 dark:text-gold-400 flex items-center justify-center border border-gold-200 dark:border-amber-800/60'
           );
           iconBox.appendChild(createIcon('alert', 'w-6 h-6'));
-          card.appendChild(iconBox);
+          body.appendChild(iconBox);
 
           var isError = state.step === 'error';
-          card.appendChild(
-            el('h1', 'text-xl font-bold text-slate-900 dark:text-white mb-2', isError ? t('errorTitle') : t('emptyTitle'))
+          body.appendChild(
+            el(
+              'h1',
+              'text-lg sm:text-xl font-extrabold text-royal-900 dark:text-white leading-snug text-balance mb-2.5',
+              isError ? t('errorTitle') : t('emptyDesc')
+            )
           );
-          var descText = isError
-            ? state.errorMessage || t('emptyDesc')
-            : state.errorMessage === 'no_demo'
-            ? t('noDemoDesc')
-            : t('emptyDesc');
-          card.appendChild(el('p', 'text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6', descText));
+
+          var subText = isError ? state.errorMessage || t('emptyDesc') : t('emptySub');
+          body.appendChild(el('p', 'text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6', subText));
 
           var retryBtn = el(
             'button',
-            'min-h-[44px] px-6 rounded-xl bg-royal-900 hover:bg-royal-800 text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500'
+            'min-h-[46px] px-6 rounded-xl bg-royal-900 hover:bg-royal-800 text-white text-sm font-bold transition-colors inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-500'
           );
           retryBtn.type = 'button';
-          retryBtn.appendChild(createIcon('rotate', 'w-4 h-4'));
+          retryBtn.appendChild(createIcon('rotate', 'w-4 h-4 text-gold-400'));
           retryBtn.appendChild(el('span', '', t('retryBtn')));
           retryBtn.addEventListener('click', initializePortal);
-          card.appendChild(retryBtn);
+          body.appendChild(retryBtn);
 
+          card.appendChild(body);
           main.appendChild(card);
           root.appendChild(main);
+
+          var footer = el(
+            'footer',
+            'border-t border-slate-200 dark:border-slate-800 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400'
+          );
+          footer.textContent = t('privacyFooter');
+          root.appendChild(footer);
         }
 
         // =========================================================================
@@ -1878,14 +1729,15 @@
           // Question Column (8 cols on desktop)
           var qCol = el('section', 'lg:col-span-8 space-y-5');
 
-          // Quiet Contextual Bar (Coaching Name · Mode · Answered Count)
+          // Quiet Contextual Bar (Coaching Name · Exam Title · Answered Count)
           var subMeta = el('div', 'flex items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400');
           var leftSub = el('div', 'flex items-center gap-2 min-w-0');
           leftSub.appendChild(el('span', 'font-semibold text-royal-900 dark:text-slate-200 truncate', state.branding.coachingName));
-          leftSub.appendChild(el('span', 'opacity-50', '·'));
-          leftSub.appendChild(
-            el('span', 'whitespace-nowrap', state.mode === 'demo' ? t('previewDemoMode') : t('liveExamMode'))
-          );
+          var activeTitle = state.lang === 'hi' ? state.examMeta.titleHi : state.examMeta.titleEn;
+          if (activeTitle) {
+            leftSub.appendChild(el('span', 'opacity-50 hidden sm:inline', '·'));
+            leftSub.appendChild(el('span', 'truncate hidden sm:inline', activeTitle));
+          }
           subMeta.appendChild(leftSub);
 
           subMeta.appendChild(
