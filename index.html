@@ -204,7 +204,9 @@
             retryBtn: 'पुनः प्रयास करें',
             examBriefing: 'परीक्षा विवरण',
             classLabel: 'कक्षा',
+            allClasses: 'सभी कक्षा',
             subjectLabel: 'विषय',
+            allSubjects: 'सभी विषय',
             chaptersLabel: 'अध्याय',
             allChapters: 'सभी अध्याय',
             questionsLabel: 'कुल प्रश्न',
@@ -295,7 +297,9 @@
             retryBtn: 'Try Again',
             examBriefing: 'Exam Overview',
             classLabel: 'Class',
+            allClasses: 'All Classes',
             subjectLabel: 'Subject',
+            allSubjects: 'All Subjects',
             chaptersLabel: 'Chapters',
             allChapters: 'All Chapters',
             questionsLabel: 'Questions',
@@ -493,14 +497,77 @@
           return cleanPlainText(value, 200).replace(/\s+/g, ' ').toLowerCase();
         }
 
+        // Detect "All" / "सभी विषय" / "सभी अध्याय" sentinel values so no equality filter is applied
+        function isAllFilterValue(raw) {
+          var s = normalizeMatchKey(raw);
+          if (!s) return true;
+          if (
+            s === 'all' ||
+            s === '*' ||
+            s === 'any' ||
+            s === 'none' ||
+            s === 'null' ||
+            s === 'undefined' ||
+            s === 'all subjects' ||
+            s === 'all subject' ||
+            s === 'all chapters' ||
+            s === 'all chapter' ||
+            s === 'all years' ||
+            s === 'all year' ||
+            s === 'all classes' ||
+            s === 'all class' ||
+            s === 'सभी' ||
+            s === 'सभी विषय' ||
+            s === 'सभी अध्याय' ||
+            s === 'सभी पाठ' ||
+            s === 'सभी वर्ष' ||
+            s === 'सभी साल' ||
+            s === 'सभी कक्षा' ||
+            s === 'सभी कक्षाएं' ||
+            s === 'सभी कक्षाएँ' ||
+            s === 'sabhi' ||
+            s === 'sabhi vishay' ||
+            s === 'sabhi adhyay' ||
+            s === 'sabhi varsh'
+          ) {
+            return true;
+          }
+          if (/^(all|सभी)(\s*\(|\s+(subjects?|chapters?|years?|classes?|विषय|अध्याय|पाठ|वर्ष|साल|कक्षा))/i.test(s)) {
+            return true;
+          }
+          return false;
+        }
+
         // Escape SQL LIKE wildcards before passing user strings to Supabase .ilike()
         function escapeLikePattern(value) {
           return String(value || '').replace(/[\\%_]/g, '\\$&');
         }
 
+        // Read URL params from both ?query and GitHub Pages #hash?query formats
+        function getMergedUrlSearchParams() {
+          var merged = new URLSearchParams(window.location.search || '');
+          var hash = window.location.hash || '';
+          var qIdx = hash.indexOf('?');
+          if (qIdx !== -1) {
+            var hashParams = new URLSearchParams(hash.slice(qIdx + 1));
+            hashParams.forEach(function (val, key) {
+              if (!merged.has(key)) {
+                merged.set(key, val);
+              }
+            });
+          }
+          return merged;
+        }
+
+        function getCurrentHashQuerySuffix() {
+          var hash = window.location.hash || '';
+          var qIdx = hash.indexOf('?');
+          return qIdx !== -1 ? hash.slice(qIdx) : '';
+        }
+
         // Parse & strictly validate URL query parameters before touching Supabase
         function parseAndValidateUrlParams() {
-          var sp = new URLSearchParams(window.location.search);
+          var sp = getMergedUrlSearchParams();
           var rawClass = cleanPlainText(sp.get('class'), 60).replace(/[<>]/g, '').trim();
           var rawSubject = cleanPlainText(sp.get('subject'), 80).replace(/[<>]/g, '').trim();
           var hasSingleChapterParam = sp.has('chapter') && !sp.has('chapters');
@@ -513,37 +580,58 @@
           var rawYear = cleanPlainText(sp.get('year'), 40).replace(/[<>]/g, '').trim();
           var hasData = sp.has('data') && cleanPlainText(sp.get('data'), 32000).length > 0;
 
-          if (!rawClass && !rawSubject && !rawChaptersInput && !rawYear && !hasData) {
+          var hasAnyExamKey =
+            sp.has('class') ||
+            sp.has('subject') ||
+            sp.has('chapter') ||
+            sp.has('chapters') ||
+            sp.has('year') ||
+            hasData;
+
+          if (!hasAnyExamKey) {
             return { hasExamParams: false };
           }
 
           var warning = false;
-          var className = rawClass;
-          var subject = rawSubject;
+          // Clear filter completely when "All" / "सभी विषय" / "सभी अध्याय" is selected
+          var className = isAllFilterValue(rawClass) ? '' : rawClass;
+          var subject = isAllFilterValue(rawSubject) ? '' : rawSubject;
 
           // Preserve full chapter string (handles chapter titles containing commas, e.g. "अम्ल, क्षारक एवं लवण")
-          // AND also split comma-separated chapter lists (e.g. "1,2,3")
+          // AND also split comma-separated chapter lists (e.g. "1,2,3") — unless "All Chapters" is selected
           var chapters = [];
+          var cleanRawChapters = '';
           var seen = new Set();
-          if (rawChaptersInput) {
-            if (hasSingleChapterParam) {
-              chapters.push(rawChaptersInput);
-              seen.add(rawChaptersInput.toLowerCase());
-            }
+          if (rawChaptersInput && !isAllFilterValue(rawChaptersInput)) {
             var tokens = rawChaptersInput.split(',');
-            for (var i = 0; i < tokens.length && chapters.length < 50; i++) {
-              var tok = cleanPlainText(tokens[i], 120).replace(/[<>]/g, '').trim();
-              if (!tok) continue;
-              var tokKey = tok.toLowerCase();
-              if (!seen.has(tokKey)) {
-                seen.add(tokKey);
-                chapters.push(tok);
+            var hasAllToken = false;
+            for (var tIdx = 0; tIdx < tokens.length; tIdx++) {
+              var checkTok = cleanPlainText(tokens[tIdx], 120).replace(/[<>]/g, '').trim();
+              if (checkTok && isAllFilterValue(checkTok)) {
+                hasAllToken = true;
+                break;
+              }
+            }
+            if (!hasAllToken) {
+              cleanRawChapters = rawChaptersInput;
+              if (hasSingleChapterParam) {
+                chapters.push(rawChaptersInput);
+                seen.add(rawChaptersInput.toLowerCase());
+              }
+              for (var i = 0; i < tokens.length && chapters.length < 50; i++) {
+                var tok = cleanPlainText(tokens[i], 120).replace(/[<>]/g, '').trim();
+                if (!tok || isAllFilterValue(tok)) continue;
+                var tokKey = tok.toLowerCase();
+                if (!seen.has(tokKey)) {
+                  seen.add(tokKey);
+                  chapters.push(tok);
+                }
               }
             }
           }
 
           var year = 'ALL';
-          if (rawYear && rawYear.toUpperCase() !== 'ALL') {
+          if (rawYear && !isAllFilterValue(rawYear)) {
             year = rawYear;
           }
 
@@ -573,7 +661,7 @@
             rawData: hasData ? sp.get('data') : null,
             className: className,
             subject: subject,
-            rawChaptersInput: rawChaptersInput,
+            rawChaptersInput: cleanRawChapters,
             chapters: chapters,
             year: year,
             durationMinutes: durationMinutes,
@@ -662,13 +750,32 @@
           if (!qHi && !qEn) return null;
 
           function extractOptions(langSuffix) {
-            var mapObj = row['options_' + langSuffix] || row.options;
+            var mapObj = row['options_' + langSuffix] !== undefined ? row['options_' + langSuffix] : row.options;
+            if (typeof mapObj === 'string') {
+              var trimmedOpts = mapObj.trim();
+              if (trimmedOpts) {
+                try {
+                  mapObj = JSON.parse(trimmedOpts);
+                } catch (parseErr) {
+                  var splitParts = trimmedOpts
+                    .split(/\r?\n|\s*\|\s*/)
+                    .map(function (part) {
+                      return part.trim();
+                    })
+                    .filter(Boolean);
+                  if (splitParts.length >= 4) {
+                    mapObj = splitParts;
+                  }
+                }
+              }
+            }
             if (mapObj && typeof mapObj === 'object' && !Array.isArray(mapObj)) {
+              var hasZeroKey = mapObj['0'] !== undefined;
               return {
-                A: cleanPlainText(mapObj.A || mapObj.a || mapObj.option_a || '', 400),
-                B: cleanPlainText(mapObj.B || mapObj.b || mapObj.option_b || '', 400),
-                C: cleanPlainText(mapObj.C || mapObj.c || mapObj.option_c || '', 400),
-                D: cleanPlainText(mapObj.D || mapObj.d || mapObj.option_d || '', 400),
+                A: cleanPlainText(mapObj.A || mapObj.a || mapObj.option_a || (hasZeroKey ? mapObj['0'] : mapObj['1']) || '', 400),
+                B: cleanPlainText(mapObj.B || mapObj.b || mapObj.option_b || (hasZeroKey ? mapObj['1'] : mapObj['2']) || '', 400),
+                C: cleanPlainText(mapObj.C || mapObj.c || mapObj.option_c || (hasZeroKey ? mapObj['2'] : mapObj['3']) || '', 400),
+                D: cleanPlainText(mapObj.D || mapObj.d || mapObj.option_d || (hasZeroKey ? mapObj['3'] : mapObj['4']) || '', 400),
               };
             }
             if (Array.isArray(mapObj) && mapObj.length >= 4) {
@@ -805,76 +912,176 @@
           }
         }
 
+        // Cached column capability flag to guarantee a single fast query on repeat loads
+        var includeOptionalMetaCols = true;
+
+        function stripPrefixNum(str, prefixRegex) {
+          return normalizeMatchKey(str).replace(prefixRegex, '').trim();
+        }
+
+        // Case-insensitive substring/contains check for multi-year tags (string or array, e.g. "[2019A, 2022A, 2026A]")
+        function matchesSelectedYear(rawYearVal, selectedYear) {
+          var target = String(selectedYear || '').trim().toLowerCase();
+          if (!target || isAllFilterValue(target)) return true;
+          if (Array.isArray(rawYearVal)) {
+            return rawYearVal.some(function (entry) {
+              return String(entry !== null && entry !== undefined ? entry : '').toLowerCase().includes(target);
+            });
+          }
+          return String(rawYearVal !== null && rawYearVal !== undefined ? rawYearVal : '').toLowerCase().includes(target);
+        }
+
         async function fetchLiveQuestionsFromSupabase(params, ignoreYearFilter) {
           if (!supabaseClient) {
             throw new Error('Supabase client is unavailable.');
           }
 
-          // Query directly from Supabase `global_questions` table
-          var query = supabaseClient.from('global_questions').select('*');
-          if (params.className) {
-            query = query.ilike('class', '%' + escapeLikePattern(params.className) + '%');
-          }
-          if (params.subject) {
-            query = query.ilike('subject', '%' + escapeLikePattern(params.subject) + '%');
-          }
-          if (params.chapters && params.chapters.length === 1) {
-            query = query.ilike('chapter', '%' + escapeLikePattern(params.chapters[0]) + '%');
-          }
+          var activeClass = params.className && !isAllFilterValue(params.className) ? params.className : '';
+          var activeSubject = params.subject && !isAllFilterValue(params.subject) ? params.subject : '';
+          var activeChapters = Array.isArray(params.chapters)
+            ? params.chapters.filter(function (c) {
+                return Boolean(c) && !isAllFilterValue(c);
+              })
+            : [];
+          var activeYear =
+            !ignoreYearFilter && params.year && !isAllFilterValue(params.year) ? params.year.trim() : '';
 
-          var res = await query;
-          var rows = [];
+          var CORE_COLUMNS = 'id, question, options, answer, year, subject, chapter';
+          var EXTENDED_COLUMNS = 'id, question, options, answer, year, subject, chapter, exam_source, explanation';
 
-          // Fallback full read if narrowed query errored (e.g. numeric column) or returned 0 rows due to formatting differences
-          if (res.error || !Array.isArray(res.data) || res.data.length === 0) {
-            var fallbackRes = await supabaseClient.from('global_questions').select('*');
-            if (fallbackRes.error) {
-              throw new Error(fallbackRes.error.message || (res.error && res.error.message) || 'Database query failed');
+          function buildFastQuery(opts) {
+            var cols = opts.useExtended ? EXTENDED_COLUMNS : CORE_COLUMNS;
+            // Query public.global_questions directly with ONLY the required lightweight columns
+            var q = supabaseClient.from('global_questions').select(cols);
+
+            if (activeClass && !opts.skipClassFilter) {
+              var classCore = stripPrefixNum(activeClass, /^(class|कक्षा)\s*/i) || activeClass;
+              if (opts.numericEqClass && /^\d+$/.test(classCore)) {
+                q = q.eq('class', Number.parseInt(classCore, 10));
+              } else {
+                q = q.ilike('class', '%' + escapeLikePattern(classCore) + '%');
+              }
             }
-            rows = Array.isArray(fallbackRes.data) ? fallbackRes.data : [];
-          } else {
-            rows = res.data;
+
+            if (activeSubject) {
+              q = q.ilike('subject', '%' + escapeLikePattern(activeSubject) + '%');
+            }
+
+            if (activeChapters.length === 1) {
+              var chapCore = stripPrefixNum(activeChapters[0], /^(chapter|ch\.?|अध्याय|पाठ)\s*/i) || activeChapters[0];
+              if (opts.numericEqChapter && /^\d+$/.test(chapCore)) {
+                q = q.eq('chapter', Number.parseInt(chapCore, 10));
+              } else {
+                q = q.ilike('chapter', '%' + escapeLikePattern(chapCore) + '%');
+              }
+            } else if (activeChapters.length > 1) {
+              // Build safe server-side OR filter for multiple simple chapter tokens
+              var safeOrParts = [];
+              var allSafe = true;
+              for (var cIdx = 0; cIdx < activeChapters.length; cIdx++) {
+                var tokenCore =
+                  stripPrefixNum(activeChapters[cIdx], /^(chapter|ch\.?|अध्याय|पाठ)\s*/i) || activeChapters[cIdx];
+                if (/[,()"]/.test(tokenCore)) {
+                  allSafe = false;
+                  break;
+                }
+                safeOrParts.push('chapter.ilike.%' + escapeLikePattern(tokenCore) + '%');
+              }
+              if (allSafe && safeOrParts.length > 0 && !opts.numericEqChapter) {
+                q = q.or(safeOrParts.join(','));
+              }
+            }
+
+            // Server-side multi-year substring match (year.ilike.%2026%)
+            if (activeYear && opts.applyServerYearIlike) {
+              q = q.ilike('year', '%' + escapeLikePattern(activeYear) + '%');
+            }
+
+            return q.limit(200);
           }
 
-          function stripPrefixNum(str, prefixRegex) {
-            return normalizeMatchKey(str).replace(prefixRegex, '').trim();
+          var queryOpts = {
+            useExtended: includeOptionalMetaCols,
+            applyServerYearIlike: Boolean(activeYear),
+            numericEqClass: false,
+            numericEqChapter: false,
+            skipClassFilter: false,
+          };
+
+          var res = await buildFastQuery(queryOpts);
+
+          // Targeted schema-compatibility retry ONLY if PostgREST rejects optional column or operator type
+          if (res.error) {
+            var errCode = String(res.error.code || '');
+            var errMsg = String(res.error.message || '').toLowerCase();
+            var shouldRetry = false;
+
+            if (
+              queryOpts.useExtended &&
+              (errCode === '42703' || errCode === 'PGRST204' || errMsg.indexOf('does not exist') !== -1 || errMsg.indexOf('schema cache') !== -1)
+            ) {
+              includeOptionalMetaCols = false;
+              queryOpts.useExtended = false;
+              shouldRetry = true;
+            }
+
+            if (
+              activeClass &&
+              !queryOpts.skipClassFilter &&
+              errMsg.indexOf('class') !== -1 &&
+              (errCode === '42703' || errCode === 'PGRST204' || errMsg.indexOf('does not exist') !== -1)
+            ) {
+              queryOpts.skipClassFilter = true;
+              shouldRetry = true;
+            }
+
+            if (
+              queryOpts.applyServerYearIlike &&
+              (errCode === '42883' || errCode === '22P02' || errMsg.indexOf('operator does not exist') !== -1 || errMsg.indexOf('year') !== -1)
+            ) {
+              queryOpts.applyServerYearIlike = false;
+              shouldRetry = true;
+            }
+
+            if (errCode === '42883' || errMsg.indexOf('integer ~~*') !== -1) {
+              if (activeClass) queryOpts.numericEqClass = true;
+              if (activeChapters.length > 0) queryOpts.numericEqChapter = true;
+              shouldRetry = true;
+            }
+
+            if (shouldRetry) {
+              res = await buildFastQuery(queryOpts);
+            }
           }
+
+          if (res.error) {
+            throw new Error(res.error.message || 'Database query failed');
+          }
+
+          var rows = Array.isArray(res.data) ? res.data : [];
 
           function filterRows(strictMode) {
-            var targetClass = normalizeMatchKey(params.className);
-            var targetClassBare = stripPrefixNum(params.className, /^(class|कक्षा)\s*/i);
-            var targetSubject = normalizeMatchKey(params.subject);
-            var targetChapters = (params.chapters || []).map(normalizeMatchKey).filter(Boolean);
+            var targetSubject = normalizeMatchKey(activeSubject);
+            var targetChapters = activeChapters.map(normalizeMatchKey).filter(Boolean);
             var targetChaptersBare = targetChapters.map(function (c) {
-              return stripPrefixNum(c, /^(chapter|ch\.?|अध्याय)\s*/i);
+              return stripPrefixNum(c, /^(chapter|ch\.?|अध्याय|पाठ)\s*/i);
             });
             var targetChapterFull = normalizeMatchKey(params.rawChaptersInput || '');
 
             return rows.filter(function (row) {
               if (!row || typeof row !== 'object') return false;
 
-              if (targetClass) {
-                var rowClassRaw = row.class !== undefined && row.class !== null ? row.class : row.class_name;
-                var rowClass = normalizeMatchKey(rowClassRaw);
+              if (targetSubject) {
+                var rowSubject = normalizeMatchKey(row.subject);
                 if (strictMode) {
-                  if (rowClass !== targetClass) return false;
-                } else {
-                  var rowClassBare = stripPrefixNum(rowClassRaw, /^(class|कक्षा)\s*/i);
-                  if (rowClass !== targetClass && (!targetClassBare || rowClassBare !== targetClassBare)) {
-                    return false;
-                  }
+                  if (rowSubject !== targetSubject) return false;
+                } else if (rowSubject.indexOf(targetSubject) === -1 && targetSubject.indexOf(rowSubject) === -1) {
+                  return false;
                 }
               }
 
-              if (targetSubject) {
-                var rowSubject = normalizeMatchKey(
-                  row.subject !== undefined && row.subject !== null ? row.subject : row.subject_name
-                );
-                if (rowSubject !== targetSubject) return false;
-              }
-
               if (targetChapters.length > 0) {
-                var rowChapterRaw = row.chapter !== undefined && row.chapter !== null ? row.chapter : row.chapter_number;
+                var rowChapterRaw = row.chapter;
                 var rowChapter = normalizeMatchKey(rowChapterRaw);
                 var exactMatch =
                   (targetChapterFull && rowChapter === targetChapterFull) ||
@@ -882,21 +1089,24 @@
                 if (strictMode) {
                   if (!exactMatch) return false;
                 } else if (!exactMatch) {
-                  var rowChapterBare = stripPrefixNum(rowChapterRaw, /^(chapter|ch\.?|अध्याय)\s*/i);
+                  var rowChapterBare = stripPrefixNum(rowChapterRaw, /^(chapter|ch\.?|अध्याय|पाठ)\s*/i);
                   if (!rowChapterBare || targetChaptersBare.indexOf(rowChapterBare) === -1) {
                     return false;
                   }
                 }
               }
 
+              if (activeYear) {
+                if (!matchesSelectedYear(row.year, activeYear)) return false;
+              }
+
               return true;
             });
           }
 
-          // Primary: exact case-insensitive & trimmed matching on class, subject, and chapter
+          // Exact trimmed case-insensitive match first, with gentle prefix-stripped fallback (e.g. "Chapter 1" vs "1")
           var matchedRows = filterRows(true);
-          // Secondary fallback if formatting differs slightly (e.g. "Class 10" vs "10" or "Chapter 1" vs "1")
-          if (matchedRows.length === 0) {
+          if (matchedRows.length === 0 && rows.length > 0) {
             matchedRows = filterRows(false);
           }
 
@@ -907,21 +1117,25 @@
             if (item) normalized.push(item);
           }
 
-          var totalBeforeYearFilter = normalized.length;
-
-          // Local substring year filtering when `year` is specified and not "ALL"
-          if (!ignoreYearFilter && params.year && params.year.toUpperCase() !== 'ALL') {
-            var selectedYear = params.year.trim().toLowerCase();
-            normalized = normalized.filter(function (question) {
-              var qYearStr = String(question.year || '').toLowerCase();
-              return qYearStr.includes(selectedYear);
-            });
-          }
-
           return {
             questions: normalized,
-            hasUnfilteredMatches: totalBeforeYearFilter > 0 && normalized.length === 0,
+            hasUnfilteredMatches: Boolean(activeYear) && normalized.length === 0,
           };
+        }
+
+        // Sync step state with GitHub Pages hash routing without reloading or dropping query params
+        function syncHashForStep(step) {
+          try {
+            if (step !== 'entry' && step !== 'exam' && step !== 'result') return;
+            var querySuffix = getCurrentHashQuerySuffix();
+            var nextHash = '#' + step + querySuffix;
+            if (window.location.hash !== nextHash) {
+              var nextUrl = window.location.pathname + window.location.search + nextHash;
+              window.history.replaceState({ step: step }, '', nextUrl);
+            }
+          } catch (e) {
+            /* ignore restricted history environments */
+          }
         }
 
         async function initializePortal(ignoreYearFilter) {
@@ -935,10 +1149,16 @@
           var parsed = parseAndValidateUrlParams();
           state.urlWarning = Boolean(parsed.warning);
 
-          // Always sync coaching branding (coaching_name & logo_url only)
-          await fetchCoachingBranding();
+          // Non-blocking fast branding fetch (1.5s cap so branding never stalls exam loading)
+          var brandingPromise = Promise.race([
+            fetchCoachingBranding(),
+            new Promise(function (resolve) {
+              setTimeout(resolve, 1500);
+            }),
+          ]);
 
           if (!parsed.hasExamParams) {
+            await brandingPromise;
             state.questions = [];
             state.emptyReason = 'missing_params';
             state.step = 'empty';
@@ -948,6 +1168,7 @@
 
           // Handle optional ?data= encoded exam bundle
           if (parsed.hasData) {
+            await brandingPromise;
             var payload = parseEncodedDataParam(parsed.rawData);
             if (payload && Array.isArray(payload.questions) && payload.questions.length > 0) {
               var loadedFromData = payload.questions
@@ -957,33 +1178,34 @@
                 })
                 .filter(Boolean);
 
-              var dataYear = cleanPlainText(payload.year || parsed.year || 'ALL', 40) || 'ALL';
-              if (!ignoreYearFilter && dataYear.toUpperCase() !== 'ALL') {
-                var selY = dataYear.trim().toLowerCase();
+              var rawDataYear = cleanPlainText(payload.year || parsed.year || 'ALL', 40) || 'ALL';
+              var dataYear = isAllFilterValue(rawDataYear) ? 'ALL' : rawDataYear;
+              if (!ignoreYearFilter && dataYear !== 'ALL') {
                 loadedFromData = loadedFromData.filter(function (q) {
-                  return String(q.year || '').toLowerCase().includes(selY);
+                  return matchesSelectedYear(q.exam_years && q.exam_years.length ? q.exam_years : q.year, dataYear);
                 });
               }
 
               if (loadedFromData.length > 0) {
                 var pTitle = cleanPlainText(payload.title || parsed.title || 'Live Online Exam', 120);
-                var pClass = cleanPlainText(payload.class || payload.class_name || parsed.className || '—', 60);
-                var pSubject = cleanPlainText(payload.subject || payload.subject_name || parsed.subject || '—', 80);
+                var rawPClass = cleanPlainText(payload.class || payload.class_name || parsed.className || '', 60);
+                var rawPSubject = cleanPlainText(payload.subject || payload.subject_name || parsed.subject || '', 80);
                 var pMins = Number.parseInt(payload.time || payload.duration || parsed.durationMinutes, 10);
                 if (!Number.isFinite(pMins) || pMins < 1 || pMins > 300) pMins = 20;
 
                 state.examMeta = {
                   titleHi: pTitle,
                   titleEn: pTitle,
-                  className: pClass,
-                  subjectHi: pSubject,
-                  subjectEn: pSubject,
+                  className: isAllFilterValue(rawPClass) ? '' : rawPClass,
+                  subjectHi: isAllFilterValue(rawPSubject) ? '' : rawPSubject,
+                  subjectEn: isAllFilterValue(rawPSubject) ? '' : rawPSubject,
                   chapters: Array.isArray(payload.chapters) ? payload.chapters : parsed.chapters,
                   year: ignoreYearFilter ? 'ALL' : dataYear,
                   durationMinutes: pMins,
                 };
                 state.questions = loadedFromData;
                 state.step = 'entry';
+                syncHashForStep('entry');
                 render();
                 return;
               }
@@ -996,22 +1218,33 @@
             }
           }
 
-          // Query Live Supabase `global_questions` table
+          // Run coaching branding + single fast Supabase `global_questions` request in parallel
           try {
-            var liveResult = await fetchLiveQuestionsFromSupabase(parsed, Boolean(ignoreYearFilter));
+            var results = await Promise.all([
+              brandingPromise,
+              fetchLiveQuestionsFromSupabase(parsed, Boolean(ignoreYearFilter)),
+            ]);
+            var liveResult = results[1];
             var liveQuestions = liveResult.questions;
-            var fallbackTitle =
-              (parsed.className ? parsed.className : '') +
-              (parsed.subject ? ' — ' + parsed.subject : '') +
-              ' Live Test';
-            var finalTitle = parsed.title || fallbackTitle.trim();
+
+            var titlePartsHi = [];
+            var titlePartsEn = [];
+            if (parsed.className) {
+              titlePartsHi.push(parsed.className);
+              titlePartsEn.push(parsed.className);
+            }
+            titlePartsHi.push(parsed.subject || I18N.hi.allSubjects);
+            titlePartsEn.push(parsed.subject || I18N.en.allSubjects);
+
+            var finalTitleHi = parsed.title || titlePartsHi.join(' — ') + ' Live Test';
+            var finalTitleEn = parsed.title || titlePartsEn.join(' — ') + ' Live Test';
 
             state.examMeta = {
-              titleHi: finalTitle,
-              titleEn: finalTitle,
-              className: parsed.className || '—',
-              subjectHi: parsed.subject || '—',
-              subjectEn: parsed.subject || '—',
+              titleHi: finalTitleHi,
+              titleEn: finalTitleEn,
+              className: parsed.className || '',
+              subjectHi: parsed.subject || '',
+              subjectEn: parsed.subject || '',
               chapters: parsed.rawChaptersInput ? [parsed.rawChaptersInput] : parsed.chapters,
               year: ignoreYearFilter ? 'ALL' : parsed.year || 'ALL',
               durationMinutes: parsed.durationMinutes || 20,
@@ -1020,6 +1253,9 @@
             state.hasUnfilteredMatches = liveResult.hasUnfilteredMatches;
             state.emptyReason = 'no_questions';
             state.step = liveQuestions.length > 0 ? 'entry' : 'empty';
+            if (state.step === 'entry') {
+              syncHashForStep('entry');
+            }
             render();
           } catch (err) {
             state.step = 'error';
@@ -1099,6 +1335,7 @@
           state.reviewFilter = 'all';
           state.remainingSeconds = Math.max(60, state.examMeta.durationMinutes * 60);
           state.step = 'exam';
+          syncHashForStep('exam');
 
           stopTimer();
           state.timerId = setInterval(function () {
@@ -1127,6 +1364,7 @@
           state.submittedAt = new Date();
           state.reviewFilter = 'all';
           state.step = 'result';
+          syncHashForStep('result');
           render();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -1142,6 +1380,7 @@
           state.reviewFilter = 'all';
           state.formErrors = { name: '', roll: '' };
           state.step = 'entry';
+          syncHashForStep('entry');
           render();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -1604,10 +1843,10 @@
               : t('allChapters');
 
           var specs = [
-            { label: t('classLabel'), value: state.examMeta.className || '—' },
+            { label: t('classLabel'), value: state.examMeta.className || t('allClasses') },
             {
               label: t('subjectLabel'),
-              value: (state.lang === 'hi' ? state.examMeta.subjectHi : state.examMeta.subjectEn) || '—',
+              value: (state.lang === 'hi' ? state.examMeta.subjectHi : state.examMeta.subjectEn) || t('allSubjects'),
             },
             { label: t('chaptersLabel'), value: chapterText, mono: true },
             { label: t('questionsLabel'), value: String(state.questions.length), mono: true },
@@ -2810,6 +3049,26 @@
             render();
           } else if (e.key === 'ArrowLeft' && state.currentIndex > 0) {
             state.currentIndex -= 1;
+            render();
+          }
+        });
+
+        // GitHub Pages Hash/State Navigation listener (supports #entry / #exam / #result and #?params)
+        var lastHashQuery = getCurrentHashQuerySuffix();
+        window.addEventListener('hashchange', function () {
+          var currentHashQuery = getCurrentHashQuerySuffix();
+          if (currentHashQuery !== lastHashQuery) {
+            lastHashQuery = currentHashQuery;
+            initializePortal(false);
+            return;
+          }
+          var cleanHashStep = (window.location.hash || '').replace(/^#/, '').split('?')[0].toLowerCase();
+          if (cleanHashStep === 'entry' && state.questions.length > 0 && state.step !== 'entry') {
+            stopTimer();
+            state.step = 'entry';
+            render();
+          } else if (cleanHashStep === 'result' && state.submittedAt && state.step !== 'result') {
+            state.step = 'result';
             render();
           }
         });
