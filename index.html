@@ -7,15 +7,37 @@
     <title>Coaching Pro AI — Live Online Exam Portal</title>
     <meta
       name="description"
-      content="Mobile-first, client-side graded live online MCQ examination portal with Royal Blue & Gold theme, Hindi/English toggle, Dark/Light mode, and read-only Supabase sync."
+      content="अपना लाइव ऑनलाइन MCQ टेस्ट दें, तुरंत स्कोरकार्ड और विस्तृत व्याख्या प्राप्त करें। Take your live online MCQ test with instant scorecard and review."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Coaching Pro AI" />
+    <meta property="og:locale" content="hi_IN" />
     <meta property="og:title" content="Coaching Pro AI — Live Online Exam Portal" />
     <meta
       property="og:description"
-      content="Mobile-first, client-side graded live online MCQ examination portal with Royal Blue & Gold theme, Hindi/English toggle, Dark/Light mode, and read-only Supabase sync."
+      content="अपना लाइव ऑनलाइन MCQ टेस्ट दें, तुरंत स्कोरकार्ड और विस्तृत व्याख्या प्राप्त करें। Take your live online MCQ test with instant scorecard and review."
     />
-    <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Coaching Pro AI — Live Online Exam Portal" />
+    <meta
+      name="twitter:description"
+      content="अपना लाइव ऑनलाइन MCQ टेस्ट दें, तुरंत स्कोरकार्ड और विस्तृत व्याख्या प्राप्त करें। Take your live online MCQ test with instant scorecard and review."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Coaching Pro AI — Live Online Exam Portal",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "All",
+        "description": "Live online MCQ examination portal with instant client-side scorecard, board exam year tags, and detailed answer explanations.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "INR"
+        }
+      }
+    </script>
 
     <!-- Crisp Multilingual Typography: Plus Jakarta Sans + Noto Sans Devanagari + JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -176,6 +198,9 @@
             emptyTitle: 'परीक्षा उपलब्ध नहीं है',
             emptyDesc: 'परीक्षा लिंक अमान्य है या इस अध्याय के प्रश्न अभी उपलब्ध नहीं हैं',
             emptySub: 'कृपया अपने कोचिंग संस्थान द्वारा साझा किए गए सही ऑनलाइन परीक्षा लिंक से पुनः खोलें।',
+            noMatchingDesc: 'इस चयनित अध्याय या वर्ष के लिए अभी कोई प्रश्न उपलब्ध नहीं है।',
+            noMatchingSub: 'कृपया सभी वर्ष (ALL) या किसी अन्य अध्याय के परीक्षा लिंक के साथ प्रयास करें।',
+            showAllYearsBtn: 'सभी वर्ष के प्रश्न देखें',
             retryBtn: 'पुनः प्रयास करें',
             examBriefing: 'परीक्षा विवरण',
             classLabel: 'कक्षा',
@@ -248,6 +273,7 @@
             noFilterMatch: 'इस श्रेणी में कोई प्रश्न नहीं है।',
             privacyFooter: '100% क्लाइंट-साइड ग्रेडिंग · कोई व्यक्तिगत डेटा सर्वर पर सहेजा नहीं जाता',
             bsebPrefix: 'BSEB',
+            askedInLabel: 'पूछा गया:',
             chapterShort: 'अध्याय',
             invalidUrlWarning: 'कुछ अमान्य URL पैरामीटर सुरक्षा कारणों से अनदेखे किए गए।',
           },
@@ -263,6 +289,9 @@
             emptyTitle: 'Exam Unavailable',
             emptyDesc: 'The exam link is invalid or questions for this chapter are not available yet.',
             emptySub: 'Please reopen the portal using the valid online exam link shared by your coaching institute.',
+            noMatchingDesc: 'No questions are currently available for the selected chapter or year.',
+            noMatchingSub: 'Please try with All Years (ALL) or open another chapter exam link.',
+            showAllYearsBtn: 'View All Years Questions',
             retryBtn: 'Try Again',
             examBriefing: 'Exam Overview',
             classLabel: 'Class',
@@ -335,6 +364,7 @@
             noFilterMatch: 'No questions match this filter.',
             privacyFooter: '100% Client-Side Grading · Zero Personal Data Stored on Server',
             bsebPrefix: 'BSEB',
+            askedInLabel: 'Asked in:',
             chapterShort: 'Ch.',
             invalidUrlWarning: 'Some malformed URL parameters were safely ignored.',
           },
@@ -347,6 +377,8 @@
           lang: 'hi',
           dark: document.documentElement.classList.contains('dark'),
           step: 'loading', // 'loading' | 'error' | 'empty' | 'entry' | 'exam' | 'result'
+          emptyReason: 'missing_params', // 'missing_params' | 'no_questions'
+          hasUnfilteredMatches: false,
           errorMessage: '',
           urlWarning: false,
 
@@ -456,57 +488,63 @@
           return { valid: true, value: cleaned, errorKey: '' };
         }
 
+        // Helper for case-insensitive, whitespace-trimmed comparison
+        function normalizeMatchKey(value) {
+          return cleanPlainText(value, 200).replace(/\s+/g, ' ').toLowerCase();
+        }
+
+        // Escape SQL LIKE wildcards before passing user strings to Supabase .ilike()
+        function escapeLikePattern(value) {
+          return String(value || '').replace(/[\\%_]/g, '\\$&');
+        }
+
         // Parse & strictly validate URL query parameters before touching Supabase
         function parseAndValidateUrlParams() {
           var sp = new URLSearchParams(window.location.search);
-          var hasClass = sp.has('class') && cleanPlainText(sp.get('class'), 40).length > 0;
+          var rawClass = cleanPlainText(sp.get('class'), 60).replace(/[<>]/g, '').trim();
+          var rawSubject = cleanPlainText(sp.get('subject'), 80).replace(/[<>]/g, '').trim();
+          var hasSingleChapterParam = sp.has('chapter') && !sp.has('chapters');
+          var rawChaptersInput = cleanPlainText(
+            sp.get('chapters') !== null ? sp.get('chapters') : sp.get('chapter'),
+            400
+          )
+            .replace(/[<>]/g, '')
+            .trim();
+          var rawYear = cleanPlainText(sp.get('year'), 40).replace(/[<>]/g, '').trim();
           var hasData = sp.has('data') && cleanPlainText(sp.get('data'), 32000).length > 0;
 
-          if (!hasClass && !hasData) {
+          if (!rawClass && !rawSubject && !rawChaptersInput && !rawYear && !hasData) {
             return { hasExamParams: false };
           }
 
           var warning = false;
-          var safeTextPattern = /^[\p{L}\p{M}\p{N}\s.\-&(),:+/]+$/u;
+          var className = rawClass;
+          var subject = rawSubject;
 
-          var rawClass = cleanPlainText(sp.get('class'), 40);
-          var className = rawClass && safeTextPattern.test(rawClass) ? rawClass : '';
-          if (rawClass && !className) warning = true;
-
-          var rawSubject = cleanPlainText(sp.get('subject'), 60);
-          var subject = rawSubject && safeTextPattern.test(rawSubject) ? rawSubject : '';
-          if (rawSubject && !subject) warning = true;
-
-          var rawChapters = cleanPlainText(sp.get('chapters'), 200);
+          // Preserve full chapter string (handles chapter titles containing commas, e.g. "अम्ल, क्षारक एवं लवण")
+          // AND also split comma-separated chapter lists (e.g. "1,2,3")
           var chapters = [];
-          if (rawChapters) {
-            var tokens = rawChapters.split(',');
-            var seen = new Set();
+          var seen = new Set();
+          if (rawChaptersInput) {
+            if (hasSingleChapterParam) {
+              chapters.push(rawChaptersInput);
+              seen.add(rawChaptersInput.toLowerCase());
+            }
+            var tokens = rawChaptersInput.split(',');
             for (var i = 0; i < tokens.length && chapters.length < 50; i++) {
-              var tok = tokens[i].trim();
+              var tok = cleanPlainText(tokens[i], 120).replace(/[<>]/g, '').trim();
               if (!tok) continue;
-              if (/^\d{1,3}$/.test(tok)) {
-                var num = Number.parseInt(tok, 10);
-                if (num >= 1 && num <= 200 && !seen.has(num)) {
-                  seen.add(num);
-                  chapters.push(num);
-                } else {
-                  warning = true;
-                }
-              } else {
-                warning = true;
+              var tokKey = tok.toLowerCase();
+              if (!seen.has(tokKey)) {
+                seen.add(tokKey);
+                chapters.push(tok);
               }
             }
           }
 
-          var rawYear = cleanPlainText(sp.get('year'), 10).toLowerCase();
-          var year = 'all';
-          if (rawYear && rawYear !== 'all') {
-            if (/^(19|20)\d{2}$/.test(rawYear)) {
-              year = rawYear;
-            } else {
-              warning = true;
-            }
+          var year = 'ALL';
+          if (rawYear && rawYear.toUpperCase() !== 'ALL') {
+            year = rawYear;
           }
 
           var rawTime = cleanPlainText(sp.get('time'), 6);
@@ -535,6 +573,7 @@
             rawData: hasData ? sp.get('data') : null,
             className: className,
             subject: subject,
+            rawChaptersInput: rawChaptersInput,
             chapters: chapters,
             year: year,
             durationMinutes: durationMinutes,
@@ -543,30 +582,45 @@
           };
         }
 
-        // Normalize exam_years column (supports Postgres text[]/int[] or comma-separated string)
-        function normalizeExamYears(rawYears) {
-          var years = [];
+        // Preserve all board exam year tags (including suffixes like 2019A, 2022A, 2026A)
+        function parseBoardYears(rawYears) {
+          var list = [];
+          var seen = new Set();
+
+          function addToken(val) {
+            var cleaned = cleanPlainText(val, 60)
+              .replace(/^[\[\]"'\s]+|[\[\]"'\s]+$/g, '')
+              .trim();
+            if (!cleaned) return;
+            var key = cleaned.toLowerCase();
+            if (!seen.has(key)) {
+              seen.add(key);
+              list.push(cleaned);
+            }
+          }
+
           if (Array.isArray(rawYears)) {
             for (var i = 0; i < rawYears.length; i++) {
-              var y = cleanPlainText(rawYears[i], 10);
-              var matches = y.match(/\b(19|20)\d{2}\b/g);
-              if (matches) {
-                for (var m = 0; m < matches.length; m++) {
-                  if (years.indexOf(matches[m]) === -1) years.push(matches[m]);
-                }
+              var parts = String(rawYears[i] !== null && rawYears[i] !== undefined ? rawYears[i] : '').split(/[,;|]+/);
+              for (var p = 0; p < parts.length; p++) {
+                addToken(parts[p]);
               }
             }
           } else if (typeof rawYears === 'string' || typeof rawYears === 'number') {
-            var str = String(rawYears);
-            var found = str.match(/\b(19|20)\d{2}\b/g);
-            if (found) {
-              for (var k = 0; k < found.length; k++) {
-                if (years.indexOf(found[k]) === -1) years.push(found[k]);
-              }
+            var str = String(rawYears).trim();
+            if (str.startsWith('[') && str.endsWith(']')) {
+              str = str.slice(1, -1);
+            }
+            var tokens = str.split(/[,;|]+/);
+            for (var k = 0; k < tokens.length; k++) {
+              addToken(tokens[k]);
             }
           }
-          years.sort();
-          return years;
+
+          return {
+            list: list,
+            raw: list.join(', '),
+          };
         }
 
         // Normalize correct_option into 'A' | 'B' | 'C' | 'D'
@@ -646,22 +700,50 @@
               ? row.correct_option
               : row.correct_answer !== undefined
               ? row.correct_answer
-              : row.answer,
+              : row.answer !== undefined
+              ? row.answer
+              : row.correct,
             optsHi
           );
 
           var expHi = cleanPlainText(row.explanation_hi || row.explanation || row.solution || '', 1500);
           var expEn = cleanPlainText(row.explanation_en || row.explanation || row.solution || '', 1500);
 
+          var rawChapterVal =
+            row.chapter !== undefined && row.chapter !== null
+              ? row.chapter
+              : row.chapter_number !== undefined && row.chapter_number !== null
+              ? row.chapter_number
+              : '';
+          var chapterLabel = cleanPlainText(rawChapterVal, 120);
+
+          var rawYearVal =
+            row.year !== undefined && row.year !== null && String(row.year).trim() !== ''
+              ? row.year
+              : row.exam_years;
+          var parsedYears = parseBoardYears(rawYearVal);
+          var baseSource = cleanPlainText(row.exam_source || row.source || '', 120);
+          var shiftText = cleanPlainText(row.exam_shift || row.shift || '', 60);
+          var examSource = baseSource;
+          if (shiftText) {
+            if (!examSource) {
+              examSource = shiftText;
+            } else if (examSource.toLowerCase().indexOf(shiftText.toLowerCase()) === -1) {
+              examSource = examSource + ' (' + shiftText + ')';
+            }
+          }
+
           return {
             id: cleanPlainText(row.id !== undefined ? String(row.id) : 'q-' + (idx + 1), 64),
-            chapter_number: Number.isFinite(Number(row.chapter_number)) ? Number(row.chapter_number) : null,
+            chapter: chapterLabel,
             question_hi: qHi,
             question_en: qEn,
             options_hi: optsHi,
             options_en: optsEn,
             correct_option: correct,
-            exam_years: normalizeExamYears(row.exam_years),
+            year: parsedYears.raw,
+            exam_years: parsedYears.list,
+            exam_source: examSource,
             explanation_hi: expHi,
             explanation_en: expEn,
           };
@@ -723,63 +805,130 @@
           }
         }
 
-        async function fetchLiveQuestionsFromSupabase(params) {
+        async function fetchLiveQuestionsFromSupabase(params, ignoreYearFilter) {
           if (!supabaseClient) {
             throw new Error('Supabase client is unavailable.');
           }
 
-          function buildBaseQuery() {
-            var q = supabaseClient.from('questions').select('*');
-            if (params.className) {
-              q = q.eq('class_name', params.className);
-            }
-            if (params.subject) {
-              q = q.eq('subject_name', params.subject);
-            }
-            if (params.chapters && params.chapters.length > 0) {
-              q = q.in('chapter_number', params.chapters);
-            }
-            return q;
+          // Query directly from Supabase `global_questions` table
+          var query = supabaseClient.from('global_questions').select('*');
+          if (params.className) {
+            query = query.ilike('class', '%' + escapeLikePattern(params.className) + '%');
+          }
+          if (params.subject) {
+            query = query.ilike('subject', '%' + escapeLikePattern(params.subject) + '%');
+          }
+          if (params.chapters && params.chapters.length === 1) {
+            query = query.ilike('chapter', '%' + escapeLikePattern(params.chapters[0]) + '%');
           }
 
+          var res = await query;
           var rows = [];
-          if (params.year && params.year !== 'all') {
-            // First try Postgres array containment (.contains) for text[]/int[] columns
-            var res = await buildBaseQuery().contains('exam_years', [params.year]);
-            if (res.error) {
-              // Fallback if exam_years is stored as a text/varchar column
-              var fallbackRes = await buildBaseQuery().ilike('exam_years', '%' + params.year + '%');
-              if (fallbackRes.error) {
-                throw new Error(fallbackRes.error.message || 'Database query failed');
-              }
-              rows = Array.isArray(fallbackRes.data) ? fallbackRes.data : [];
-            } else {
-              rows = Array.isArray(res.data) ? res.data : [];
+
+          // Fallback full read if narrowed query errored (e.g. numeric column) or returned 0 rows due to formatting differences
+          if (res.error || !Array.isArray(res.data) || res.data.length === 0) {
+            var fallbackRes = await supabaseClient.from('global_questions').select('*');
+            if (fallbackRes.error) {
+              throw new Error(fallbackRes.error.message || (res.error && res.error.message) || 'Database query failed');
             }
-            // Exact client-side year token guard so partial substrings never slip through
-            rows = rows.filter(function (r) {
-              var years = normalizeExamYears(r.exam_years);
-              return years.indexOf(params.year) !== -1;
-            });
+            rows = Array.isArray(fallbackRes.data) ? fallbackRes.data : [];
           } else {
-            var allRes = await buildBaseQuery();
-            if (allRes.error) {
-              throw new Error(allRes.error.message || 'Database query failed');
-            }
-            rows = Array.isArray(allRes.data) ? allRes.data : [];
+            rows = res.data;
           }
 
+          function stripPrefixNum(str, prefixRegex) {
+            return normalizeMatchKey(str).replace(prefixRegex, '').trim();
+          }
+
+          function filterRows(strictMode) {
+            var targetClass = normalizeMatchKey(params.className);
+            var targetClassBare = stripPrefixNum(params.className, /^(class|कक्षा)\s*/i);
+            var targetSubject = normalizeMatchKey(params.subject);
+            var targetChapters = (params.chapters || []).map(normalizeMatchKey).filter(Boolean);
+            var targetChaptersBare = targetChapters.map(function (c) {
+              return stripPrefixNum(c, /^(chapter|ch\.?|अध्याय)\s*/i);
+            });
+            var targetChapterFull = normalizeMatchKey(params.rawChaptersInput || '');
+
+            return rows.filter(function (row) {
+              if (!row || typeof row !== 'object') return false;
+
+              if (targetClass) {
+                var rowClassRaw = row.class !== undefined && row.class !== null ? row.class : row.class_name;
+                var rowClass = normalizeMatchKey(rowClassRaw);
+                if (strictMode) {
+                  if (rowClass !== targetClass) return false;
+                } else {
+                  var rowClassBare = stripPrefixNum(rowClassRaw, /^(class|कक्षा)\s*/i);
+                  if (rowClass !== targetClass && (!targetClassBare || rowClassBare !== targetClassBare)) {
+                    return false;
+                  }
+                }
+              }
+
+              if (targetSubject) {
+                var rowSubject = normalizeMatchKey(
+                  row.subject !== undefined && row.subject !== null ? row.subject : row.subject_name
+                );
+                if (rowSubject !== targetSubject) return false;
+              }
+
+              if (targetChapters.length > 0) {
+                var rowChapterRaw = row.chapter !== undefined && row.chapter !== null ? row.chapter : row.chapter_number;
+                var rowChapter = normalizeMatchKey(rowChapterRaw);
+                var exactMatch =
+                  (targetChapterFull && rowChapter === targetChapterFull) ||
+                  targetChapters.indexOf(rowChapter) !== -1;
+                if (strictMode) {
+                  if (!exactMatch) return false;
+                } else if (!exactMatch) {
+                  var rowChapterBare = stripPrefixNum(rowChapterRaw, /^(chapter|ch\.?|अध्याय)\s*/i);
+                  if (!rowChapterBare || targetChaptersBare.indexOf(rowChapterBare) === -1) {
+                    return false;
+                  }
+                }
+              }
+
+              return true;
+            });
+          }
+
+          // Primary: exact case-insensitive & trimmed matching on class, subject, and chapter
+          var matchedRows = filterRows(true);
+          // Secondary fallback if formatting differs slightly (e.g. "Class 10" vs "10" or "Chapter 1" vs "1")
+          if (matchedRows.length === 0) {
+            matchedRows = filterRows(false);
+          }
+
+          // Normalize matched rows
           var normalized = [];
-          for (var i = 0; i < rows.length; i++) {
-            var item = normalizeQuestionRow(rows[i], i);
+          for (var i = 0; i < matchedRows.length; i++) {
+            var item = normalizeQuestionRow(matchedRows[i], i);
             if (item) normalized.push(item);
           }
-          return normalized;
+
+          var totalBeforeYearFilter = normalized.length;
+
+          // Local substring year filtering when `year` is specified and not "ALL"
+          if (!ignoreYearFilter && params.year && params.year.toUpperCase() !== 'ALL') {
+            var selectedYear = params.year.trim().toLowerCase();
+            normalized = normalized.filter(function (question) {
+              var qYearStr = String(question.year || '').toLowerCase();
+              return qYearStr.includes(selectedYear);
+            });
+          }
+
+          return {
+            questions: normalized,
+            hasUnfilteredMatches: totalBeforeYearFilter > 0 && normalized.length === 0,
+          };
         }
 
-        async function initializePortal() {
+        async function initializePortal(ignoreYearFilter) {
           stopTimer();
           state.step = 'loading';
+          state.emptyReason = 'missing_params';
+          state.hasUnfilteredMatches = false;
           state.errorMessage = '';
           render();
 
@@ -791,6 +940,7 @@
 
           if (!parsed.hasExamParams) {
             state.questions = [];
+            state.emptyReason = 'missing_params';
             state.step = 'empty';
             render();
             return;
@@ -807,10 +957,18 @@
                 })
                 .filter(Boolean);
 
+              var dataYear = cleanPlainText(payload.year || parsed.year || 'ALL', 40) || 'ALL';
+              if (!ignoreYearFilter && dataYear.toUpperCase() !== 'ALL') {
+                var selY = dataYear.trim().toLowerCase();
+                loadedFromData = loadedFromData.filter(function (q) {
+                  return String(q.year || '').toLowerCase().includes(selY);
+                });
+              }
+
               if (loadedFromData.length > 0) {
                 var pTitle = cleanPlainText(payload.title || parsed.title || 'Live Online Exam', 120);
-                var pClass = cleanPlainText(payload.class || payload.class_name || parsed.className || '—', 40);
-                var pSubject = cleanPlainText(payload.subject || payload.subject_name || parsed.subject || '—', 60);
+                var pClass = cleanPlainText(payload.class || payload.class_name || parsed.className || '—', 60);
+                var pSubject = cleanPlainText(payload.subject || payload.subject_name || parsed.subject || '—', 80);
                 var pMins = Number.parseInt(payload.time || payload.duration || parsed.durationMinutes, 10);
                 if (!Number.isFinite(pMins) || pMins < 1 || pMins > 300) pMins = 20;
 
@@ -821,7 +979,7 @@
                   subjectHi: pSubject,
                   subjectEn: pSubject,
                   chapters: Array.isArray(payload.chapters) ? payload.chapters : parsed.chapters,
-                  year: cleanPlainText(payload.year || parsed.year || 'all', 10) || 'all',
+                  year: ignoreYearFilter ? 'ALL' : dataYear,
                   durationMinutes: pMins,
                 };
                 state.questions = loadedFromData;
@@ -830,17 +988,18 @@
                 return;
               }
             }
-            if (!parsed.className) {
+            if (!parsed.className && !parsed.subject && (!parsed.chapters || parsed.chapters.length === 0)) {
+              state.emptyReason = 'missing_params';
               state.step = 'empty';
-              state.errorMessage = 'empty';
               render();
               return;
             }
           }
 
-          // Query Live Supabase `questions` table
+          // Query Live Supabase `global_questions` table
           try {
-            var liveQuestions = await fetchLiveQuestionsFromSupabase(parsed);
+            var liveResult = await fetchLiveQuestionsFromSupabase(parsed, Boolean(ignoreYearFilter));
+            var liveQuestions = liveResult.questions;
             var fallbackTitle =
               (parsed.className ? parsed.className : '') +
               (parsed.subject ? ' — ' + parsed.subject : '') +
@@ -853,11 +1012,13 @@
               className: parsed.className || '—',
               subjectHi: parsed.subject || '—',
               subjectEn: parsed.subject || '—',
-              chapters: parsed.chapters,
-              year: parsed.year || 'all',
+              chapters: parsed.rawChaptersInput ? [parsed.rawChaptersInput] : parsed.chapters,
+              year: ignoreYearFilter ? 'ALL' : parsed.year || 'ALL',
               durationMinutes: parsed.durationMinutes || 20,
             };
             state.questions = liveQuestions;
+            state.hasUnfilteredMatches = liveResult.hasUnfilteredMatches;
+            state.emptyReason = 'no_questions';
             state.step = liveQuestions.length > 0 ? 'entry' : 'empty';
             render();
           } catch (err) {
@@ -1236,6 +1397,43 @@
           return header;
         }
 
+        // Shared Compact Board Exam Years & Exam Source Badge (100% Safe textContent)
+        function createBoardYearBadge(question, extraMarginClass) {
+          var hasYears = question.exam_years && question.exam_years.length > 0;
+          var hasSource = Boolean(question.exam_source);
+          if (!hasYears && !hasSource) return null;
+
+          var badge = el(
+            'div',
+            'inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-3 py-1.5 rounded-lg bg-gold-50 dark:bg-amber-950/40 border border-gold-200 dark:border-amber-800/70 text-xs sm:text-[13px] font-semibold text-royal-900 dark:text-gold-300 max-w-full ' +
+              (extraMarginClass || '')
+          );
+
+          badge.appendChild(el('span', 'shrink-0', '📅 ' + t('askedInLabel')));
+
+          if (hasYears) {
+            badge.appendChild(
+              el(
+                'span',
+                'font-mono font-bold text-gold-700 dark:text-gold-400 tabular-nums',
+                '[' + question.exam_years.join(', ') + ']'
+              )
+            );
+          }
+
+          if (hasYears && hasSource) {
+            badge.appendChild(el('span', 'text-gold-600/70 dark:text-gold-400/70', '•'));
+          }
+
+          if (hasSource) {
+            badge.appendChild(
+              el('span', 'font-bold text-royal-800 dark:text-blue-200', question.exam_source)
+            );
+          }
+
+          return badge;
+        }
+
         // =========================================================================
         // 8. STEP 0: LOADING / ERROR / EMPTY VIEWS
         // =========================================================================
@@ -1293,16 +1491,36 @@
           body.appendChild(iconBox);
 
           var isError = state.step === 'error';
+          var isNoMatching = !isError && state.emptyReason === 'no_questions';
           body.appendChild(
             el(
               'h1',
               'text-lg sm:text-xl font-extrabold text-royal-900 dark:text-white leading-snug text-balance mb-2.5',
-              isError ? t('errorTitle') : t('emptyDesc')
+              isError ? t('errorTitle') : isNoMatching ? t('noMatchingDesc') : t('emptyDesc')
             )
           );
 
-          var subText = isError ? state.errorMessage || t('emptyDesc') : t('emptySub');
+          var subText = isError
+            ? state.errorMessage || t('emptyDesc')
+            : isNoMatching
+            ? t('noMatchingSub')
+            : t('emptySub');
           body.appendChild(el('p', 'text-sm text-slate-600 dark:text-slate-400 leading-relaxed mb-6', subText));
+
+          var btnCluster = el('div', 'flex flex-wrap items-center justify-center gap-3');
+
+          if (isNoMatching && state.hasUnfilteredMatches) {
+            var allYearsBtn = el(
+              'button',
+              'min-h-[46px] px-5 rounded-xl bg-gold-600 hover:bg-gold-500 text-white text-sm font-bold transition-colors inline-flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-royal-900'
+            );
+            allYearsBtn.type = 'button';
+            allYearsBtn.appendChild(el('span', '', t('showAllYearsBtn')));
+            allYearsBtn.addEventListener('click', function () {
+              initializePortal(true);
+            });
+            btnCluster.appendChild(allYearsBtn);
+          }
 
           var retryBtn = el(
             'button',
@@ -1311,8 +1529,11 @@
           retryBtn.type = 'button';
           retryBtn.appendChild(createIcon('rotate', 'w-4 h-4 text-gold-400'));
           retryBtn.appendChild(el('span', '', t('retryBtn')));
-          retryBtn.addEventListener('click', initializePortal);
-          body.appendChild(retryBtn);
+          retryBtn.addEventListener('click', function () {
+            initializePortal(false);
+          });
+          btnCluster.appendChild(retryBtn);
+          body.appendChild(btnCluster);
 
           card.appendChild(body);
           main.appendChild(card);
@@ -1397,8 +1618,8 @@
             },
             {
               label: t('yearFilterLabel'),
-              value: state.examMeta.year === 'all' ? t('allYears') : state.examMeta.year,
-              mono: state.examMeta.year !== 'all',
+              value: !state.examMeta.year || state.examMeta.year.toUpperCase() === 'ALL' ? t('allYears') : state.examMeta.year,
+              mono: Boolean(state.examMeta.year && state.examMeta.year.toUpperCase() !== 'ALL'),
             },
           ];
 
@@ -1755,29 +1976,25 @@
             'rounded-2xl bg-white dark:bg-[#0F1933] border border-slate-200 dark:border-slate-800 p-5 sm:p-8 shadow-sm'
           );
 
-          // Card Header Row: Question index + BSEB Year Tag (when "all" years mode is active)
+          // Card Header Row: Question index & Chapter
           var qHead = el('div', 'flex items-center justify-between gap-3 flex-wrap mb-4 pb-3 border-b border-slate-100 dark:border-slate-800');
           var qIdxWrap = el('div', 'flex items-center gap-2 text-xs sm:text-sm font-bold text-royal-900 dark:text-gold-400 font-mono tabular-nums');
           qIdxWrap.appendChild(el('span', '', 'Q' + String(state.currentIndex + 1).padStart(2, '0')));
-          if (q.chapter_number !== null) {
+          if (q.chapter) {
             qIdxWrap.appendChild(el('span', 'text-slate-400 font-sans font-normal', '·'));
+            var chapDisplay = /^\d+$/.test(q.chapter) ? t('chapterShort') + ' ' + q.chapter : q.chapter;
             qIdxWrap.appendChild(
-              el('span', 'text-slate-500 dark:text-slate-400 font-sans font-medium', t('chapterShort') + ' ' + q.chapter_number)
+              el('span', 'text-slate-500 dark:text-slate-400 font-sans font-medium', chapDisplay)
             );
           }
           qHead.appendChild(qIdxWrap);
-
-          // BSEB Years Tag (Displayed cleanly when "all" years mode is active and years exist)
-          if (state.examMeta.year === 'all' && q.exam_years && q.exam_years.length > 0) {
-            qHead.appendChild(
-              el(
-                'span',
-                'font-mono text-xs font-semibold text-gold-700 dark:text-gold-400 tabular-nums',
-                '[' + t('bsebPrefix') + ': ' + q.exam_years.join(', ') + ']'
-              )
-            );
-          }
           qCard.appendChild(qHead);
+
+          // Compact Board Exam Years + Exam Source Badge directly above the question text
+          var boardBadge = createBoardYearBadge(q, 'mb-3.5');
+          if (boardBadge) {
+            qCard.appendChild(boardBadge);
+          }
 
           // Question Stem Text (Strictly textContent — zero innerHTML)
           var stemText = state.lang === 'hi' ? q.question_hi : q.question_en;
@@ -2419,16 +2636,13 @@
             headLeft.appendChild(statusEl);
             head.appendChild(headLeft);
 
-            if (q.exam_years && q.exam_years.length > 0) {
-              head.appendChild(
-                el(
-                  'span',
-                  'font-mono text-xs font-semibold text-gold-700 dark:text-gold-400 tabular-nums',
-                  '[' + t('bsebPrefix') + ': ' + q.exam_years.join(', ') + ']'
-                )
-              );
-            }
             card.appendChild(head);
+
+            // Compact Board Exam Years + Exam Source Badge above review question text
+            var revBadge = createBoardYearBadge(q, '');
+            if (revBadge) {
+              card.appendChild(revBadge);
+            }
 
             // Question Text
             card.appendChild(
