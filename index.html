@@ -161,9 +161,9 @@
         'use strict';
 
         // =========================================================================
-        // 1. LIVE SUPABASE CONFIGURATION (READ-ONLY PUBLIC CLIENT)
+        // 1. LIVE SUPABASE CONFIGURATION (PUBLIC CLIENT)
         // =========================================================================
-        const SUPABASE_URL = 'https://gnqkdtjgbrgtrbdtxwhu.supabase.co';
+        const SUPABASE_URL = 'https://gnqkdtjgbrgtrbtdxwhu.supabase.co';
         const SUPABASE_ANON_KEY = 'sb_publishable_p9xpBLHCElt0OIEIBhwK9g_lJAmmMWw';
 
         let supabaseClient = null;
@@ -193,11 +193,11 @@
             themeToDark: 'डार्क मोड',
             themeToLight: 'लाइट मोड',
             loadingExam: 'परीक्षा विवरण और प्रश्न लोड हो रहे हैं...',
-            loadingSub: 'कृपया प्रतीक्षा करें, सुरक्षित रीड-ओनली कनेक्शन स्थापित हो रहा है।',
+            loadingSub: 'कृपया प्रतीक्षा करें, लाइव परीक्षा सर्वर से लोड हो रही है।',
             errorTitle: 'परीक्षा लोड नहीं हो सकी',
             emptyTitle: 'परीक्षा उपलब्ध नहीं है',
-            emptyDesc: 'परीक्षा लिंक अमान्य है या इस अध्याय के प्रश्न अभी उपलब्ध नहीं हैं',
-            emptySub: 'कृपया अपने कोचिंग संस्थान द्वारा साझा किए गए सही ऑनलाइन परीक्षा लिंक से पुनः खोलें।',
+            emptyDesc: 'यह परीक्षा लिंक अमान्य है या अभी सिंक नहीं हुआ है। कृपया अपने शिक्षक से नया लिंक लें।',
+            emptySub: 'यदि आपके पास नया परीक्षा लिंक है, तो कृपया उसे खोलें या पुनः प्रयास करें।',
             noMatchingDesc: 'इस चयनित अध्याय या वर्ष के लिए अभी कोई प्रश्न उपलब्ध नहीं है।',
             noMatchingSub: 'कृपया सभी वर्ष (ALL) या किसी अन्य अध्याय के परीक्षा लिंक के साथ प्रयास करें।',
             showAllYearsBtn: 'सभी वर्ष के प्रश्न देखें',
@@ -215,7 +215,7 @@
             yearFilterLabel: 'परीक्षा वर्ष',
             allYears: 'सभी वर्ष (PYQ)',
             studentEntryHeading: 'परीक्षार्थी विवरण दर्ज करें',
-            studentEntrySub: 'आपका नाम और क्रमांक केवल आपके डिवाइस पर स्कोरकार्ड बनाने के लिए उपयोग होता है — कोई डेटा सर्वर पर नहीं भेजा जाता।',
+            studentEntrySub: 'परीक्षा शुरू करने और परिणाम दर्ज करने के लिए अपना सही नाम और क्रमांक भरें।',
             nameLabel: 'छात्र का नाम',
             namePlaceholder: 'उदा. राहुल कुमार',
             rollLabel: 'क्रमांक (Roll Number)',
@@ -224,7 +224,7 @@
             instructionsTitle: 'महत्वपूर्ण निर्देश',
             inst1: 'प्रत्येक सही उत्तर के लिए +1 अंक मिलेगा, कोई नेगेटिव मार्किंग नहीं है।',
             inst2: 'समय समाप्त (00:00) होते ही परीक्षा स्वतः सबमिट हो जाएगी।',
-            inst3: '100% प्राइवेसी: आपका उत्तर और परिणाम केवल आपके डिवाइस पर ही तैयार होगा।',
+            inst3: 'सबमिट करते ही आपको तुरंत स्कोरकार्ड और प्रत्येक प्रश्न की उत्तर समीक्षा दिखाई देगी।',
             errNameRequired: 'कृपया छात्र का नाम दर्ज करें (कम से कम 2 अक्षर)।',
             errNameInvalid: 'नाम में केवल अक्षर, स्पेस, डॉट या हाइफ़न का उपयोग करें।',
             errRollRequired: 'कृपया अपना क्रमांक (Roll Number) दर्ज करें।',
@@ -273,7 +273,7 @@
             explanationHeading: 'व्याख्या',
             noExplanation: 'इस प्रश्न के लिए व्याख्या उपलब्ध नहीं है।',
             noFilterMatch: 'इस श्रेणी में कोई प्रश्न नहीं है।',
-            privacyFooter: '100% क्लाइंट-साइड ग्रेडिंग · कोई व्यक्तिगत डेटा सर्वर पर सहेजा नहीं जाता',
+            privacyFooter: 'Coaching Pro AI · लाइव ऑनलाइन परीक्षा पोर्टल',
             bsebPrefix: 'BSEB',
             askedInLabel: 'पूछा गया:',
             chapterShort: 'अध्याय',
@@ -286,11 +286,11 @@
             themeToDark: 'Dark mode',
             themeToLight: 'Light mode',
             loadingExam: 'Loading exam details & questions...',
-            loadingSub: 'Please wait while a secure read-only connection is established.',
+            loadingSub: 'Please wait while the live exam loads securely.',
             errorTitle: 'Unable to Load Exam',
             emptyTitle: 'Exam Unavailable',
-            emptyDesc: 'The exam link is invalid or questions for this chapter are not available yet.',
-            emptySub: 'Please reopen the portal using the valid online exam link shared by your coaching institute.',
+            emptyDesc: 'This exam link is invalid or has not been synced yet. Please ask your teacher for a new link.',
+            emptySub: 'Please open the updated exam link shared by your teacher or try again.',
             noMatchingDesc: 'No questions are currently available for the selected chapter or year.',
             noMatchingSub: 'Please try with All Years (ALL) or open another chapter exam link.',
             showAllYearsBtn: 'View All Years Questions',
@@ -308,7 +308,7 @@
             yearFilterLabel: 'Exam Year',
             allYears: 'All Years (PYQ)',
             studentEntryHeading: 'Student Verification',
-            studentEntrySub: 'Your name and roll number are used strictly on your device to generate your scorecard — zero data is sent to any server.',
+            studentEntrySub: 'Enter your full name and roll number to begin the exam and record your scorecard.',
             nameLabel: 'Student Name',
             namePlaceholder: 'e.g. Rahul Kumar',
             rollLabel: 'Roll Number',
@@ -317,7 +317,7 @@
             instructionsTitle: 'Exam Instructions',
             inst1: 'Each correct answer awards +1 mark with zero negative marking.',
             inst2: 'The exam automatically submits when the countdown timer reaches 00:00.',
-            inst3: '100% Private: Grading and answer review happen entirely on your device.',
+            inst3: 'Your instant scorecard and detailed answer review appear immediately upon submission.',
             errNameRequired: 'Please enter your full name (at least 2 characters).',
             errNameInvalid: 'Name can only contain letters, spaces, dots, or hyphens.',
             errRollRequired: 'Please enter your roll number.',
@@ -366,7 +366,7 @@
             explanationHeading: 'Explanation',
             noExplanation: 'No explanation available for this question.',
             noFilterMatch: 'No questions match this filter.',
-            privacyFooter: '100% Client-Side Grading · Zero Personal Data Stored on Server',
+            privacyFooter: 'Coaching Pro AI · Live Online Exam Portal',
             bsebPrefix: 'BSEB',
             askedInLabel: 'Asked in:',
             chapterShort: 'Ch.',
@@ -415,6 +415,10 @@
             name: '',
             roll: '',
           },
+
+          // Active Live Test ID (from public.tests via ?test_id=<id>)
+          activeTestId: null,
+          resultSavedForAttempt: false,
 
           // Active Exam State
           currentIndex: 0,
@@ -568,6 +572,20 @@
         // Parse & strictly validate URL query parameters before touching Supabase
         function parseAndValidateUrlParams() {
           var sp = getMergedUrlSearchParams();
+          var hasTestIdParam = sp.has('test_id');
+          var rawTestId = cleanPlainText(sp.get('test_id'), 128).trim();
+          var validTestId = rawTestId && /^[A-Za-z0-9_-]{1,128}$/.test(rawTestId) ? rawTestId : '';
+
+          if (hasTestIdParam) {
+            return {
+              hasExamParams: true,
+              hasTestId: true,
+              testId: validTestId,
+              invalidTestId: !validTestId,
+              warning: !validTestId,
+            };
+          }
+
           var rawClass = cleanPlainText(sp.get('class'), 60).replace(/[<>]/g, '').trim();
           var rawSubject = cleanPlainText(sp.get('subject'), 80).replace(/[<>]/g, '').trim();
           var hasSingleChapterParam = sp.has('chapter') && !sp.has('chapters');
@@ -1123,6 +1141,128 @@
           };
         }
 
+        // Fetch live test directly from `public.tests` by `test_id`
+        async function fetchTestByIdFromSupabase(testId) {
+          if (!supabaseClient) {
+            throw new Error('Supabase client is unavailable.');
+          }
+
+          var res = await supabaseClient
+            .from('tests')
+            .select('*')
+            .eq('id', testId)
+            .single();
+
+          if (res.error || !res.data) {
+            var code = String((res.error && res.error.code) || '');
+            var msg = String((res.error && res.error.message) || '').toLowerCase();
+            // Treat missing row / invalid ID syntax cleanly as an invalid or unsynced test link
+            if (
+              !res.error ||
+              code === 'PGRST116' ||
+              code === '22P02' ||
+              msg.indexOf('0 rows') !== -1 ||
+              msg.indexOf('no rows') !== -1 ||
+              msg.indexOf('invalid input syntax') !== -1
+            ) {
+              return null;
+            }
+            throw new Error(res.error.message || 'Database query failed');
+          }
+
+          var row = res.data;
+          var rawQuestions = row.questions;
+          if (typeof rawQuestions === 'string') {
+            try {
+              rawQuestions = JSON.parse(rawQuestions);
+            } catch (e) {
+              rawQuestions = [];
+            }
+          }
+          if (!Array.isArray(rawQuestions) || rawQuestions.length === 0) {
+            return null;
+          }
+
+          var normalized = [];
+          for (var i = 0; i < rawQuestions.length && normalized.length < 300; i++) {
+            var item = normalizeQuestionRow(rawQuestions[i], i);
+            if (item) normalized.push(item);
+          }
+          if (normalized.length === 0) {
+            return null;
+          }
+
+          var rawDur =
+            row.duration_mins !== undefined && row.duration_mins !== null
+              ? row.duration_mins
+              : row.duration_minutes !== undefined && row.duration_minutes !== null
+              ? row.duration_minutes
+              : row.duration !== undefined && row.duration !== null
+              ? row.duration
+              : row.time_mins !== undefined && row.time_mins !== null
+              ? row.time_mins
+              : row.time;
+          var durationMinutes = Number.parseInt(rawDur, 10);
+          if (!Number.isFinite(durationMinutes) || durationMinutes < 1 || durationMinutes > 300) {
+            durationMinutes = 20;
+          }
+
+          var rawTitle = cleanPlainText(row.title || row.test_title || row.name || '', 120);
+          var rawClass = cleanPlainText(row.class || row.class_name || '', 60);
+          var rawSubject = cleanPlainText(row.subject || row.subject_name || '', 80);
+          var rawChapterVal = row.chapters !== undefined && row.chapters !== null ? row.chapters : row.chapter;
+          var chaptersList = [];
+          if (Array.isArray(rawChapterVal)) {
+            chaptersList = rawChapterVal
+              .map(function (c) {
+                return cleanPlainText(c, 120);
+              })
+              .filter(function (c) {
+                return Boolean(c) && !isAllFilterValue(c);
+              });
+          } else if (rawChapterVal !== undefined && rawChapterVal !== null) {
+            var chStr = cleanPlainText(rawChapterVal, 200);
+            if (chStr && !isAllFilterValue(chStr)) {
+              chaptersList = [chStr];
+            }
+          }
+
+          var rawYear = cleanPlainText(row.year || row.exam_year || 'ALL', 40);
+          var finalYear = isAllFilterValue(rawYear) ? 'ALL' : rawYear;
+
+          return {
+            testId: row.id !== undefined && row.id !== null ? row.id : testId,
+            title: rawTitle,
+            className: isAllFilterValue(rawClass) ? '' : rawClass,
+            subject: isAllFilterValue(rawSubject) ? '' : rawSubject,
+            chapters: chaptersList,
+            year: finalYear,
+            durationMinutes: durationMinutes,
+            coachingName: cleanPlainText(row.coaching_name || '', 80),
+            logoUrl: sanitizeHttpUrl(row.logo_url || ''),
+            questions: normalized,
+          };
+        }
+
+        // Silently save submitted student score into `public.exam_results`
+        async function saveExamResultToSupabase(resultSummary) {
+          if (!supabaseClient || !state.activeTestId || state.resultSavedForAttempt) return;
+          state.resultSavedForAttempt = true;
+          try {
+            var payload = {
+              test_id: state.activeTestId,
+              student_name: state.student.name,
+              roll_no: state.student.roll,
+              score: resultSummary.correct,
+              total_marks: resultSummary.total,
+              submitted_at: (state.submittedAt || new Date()).toISOString(),
+            };
+            await supabaseClient.from('exam_results').insert([payload]);
+          } catch (err) {
+            // Silently ignore network/RLS errors so student scorecard & answer review always display
+          }
+        }
+
         // Sync step state with GitHub Pages hash routing without reloading or dropping query params
         function syncHashForStep(step) {
           try {
@@ -1144,6 +1284,8 @@
           state.emptyReason = 'missing_params';
           state.hasUnfilteredMatches = false;
           state.errorMessage = '';
+          state.activeTestId = null;
+          state.resultSavedForAttempt = false;
           render();
 
           var parsed = parseAndValidateUrlParams();
@@ -1164,6 +1306,77 @@
             state.step = 'empty';
             render();
             return;
+          }
+
+          // Primary Flow: Load live test by `?test_id=<id>` from `public.tests`
+          if (parsed.hasTestId) {
+            if (parsed.invalidTestId || !parsed.testId) {
+              await brandingPromise;
+              state.questions = [];
+              state.emptyReason = 'missing_params';
+              state.step = 'empty';
+              render();
+              return;
+            }
+
+            try {
+              var testResults = await Promise.all([
+                brandingPromise,
+                fetchTestByIdFromSupabase(parsed.testId),
+              ]);
+              var liveTest = testResults[1];
+
+              if (!liveTest) {
+                state.questions = [];
+                state.emptyReason = 'missing_params';
+                state.step = 'empty';
+                render();
+                return;
+              }
+
+              // Optionally apply coaching branding from test row if coaching_settings did not override it
+              if (liveTest.coachingName && state.branding.coachingName === 'Coaching Pro AI') {
+                state.branding.coachingName = liveTest.coachingName;
+                document.title = liveTest.coachingName + ' — Live Online Exam Portal';
+              }
+              if (liveTest.logoUrl && !state.branding.logoValid) {
+                state.branding.logoUrl = liveTest.logoUrl;
+                state.branding.logoValid = true;
+              }
+
+              var testTitleHi =
+                liveTest.title ||
+                (liveTest.className ? liveTest.className + ' — ' : '') +
+                  (liveTest.subject || I18N.hi.allSubjects) +
+                  ' Live Test';
+              var testTitleEn =
+                liveTest.title ||
+                (liveTest.className ? liveTest.className + ' — ' : '') +
+                  (liveTest.subject || I18N.en.allSubjects) +
+                  ' Live Test';
+
+              state.activeTestId = liveTest.testId;
+              state.examMeta = {
+                titleHi: testTitleHi,
+                titleEn: testTitleEn,
+                className: liveTest.className,
+                subjectHi: liveTest.subject,
+                subjectEn: liveTest.subject,
+                chapters: liveTest.chapters,
+                year: liveTest.year,
+                durationMinutes: liveTest.durationMinutes,
+              };
+              state.questions = liveTest.questions;
+              state.step = 'entry';
+              syncHashForStep('entry');
+              render();
+              return;
+            } catch (testErr) {
+              state.step = 'error';
+              state.errorMessage = cleanPlainText(testErr && testErr.message ? testErr.message : '', 180);
+              render();
+              return;
+            }
           }
 
           // Handle optional ?data= encoded exam bundle
@@ -1218,7 +1431,7 @@
             }
           }
 
-          // Run coaching branding + single fast Supabase `global_questions` request in parallel
+          // Fallback Flow: Run coaching branding + single fast Supabase `global_questions` request in parallel
           try {
             var results = await Promise.all([
               brandingPromise,
@@ -1332,6 +1545,7 @@
           state.confirmModalOpen = false;
           state.autoSubmitted = false;
           state.submittedAt = null;
+          state.resultSavedForAttempt = false;
           state.reviewFilter = 'all';
           state.remainingSeconds = Math.max(60, state.examMeta.durationMinutes * 60);
           state.step = 'exam';
@@ -1365,6 +1579,10 @@
           state.reviewFilter = 'all';
           state.step = 'result';
           syncHashForStep('result');
+
+          // Silently insert exam result into Supabase `public.exam_results`
+          saveExamResultToSupabase(computeResults());
+
           render();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -1375,6 +1593,7 @@
           state.currentIndex = 0;
           state.autoSubmitted = false;
           state.submittedAt = null;
+          state.resultSavedForAttempt = false;
           state.confirmModalOpen = false;
           state.paletteOpen = false;
           state.reviewFilter = 'all';
