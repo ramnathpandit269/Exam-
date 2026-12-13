@@ -271,11 +271,25 @@
         display: block;
       }
 
+      .brand-text {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+
       .brand-name {
         font-size: 0.95rem;
         font-weight: 800;
         color: var(--royal-900);
         letter-spacing: -0.01em;
+        line-height: 1.2;
+      }
+
+      .brand-sub {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        line-height: 1.2;
       }
 
       html.dark .brand-name {
@@ -285,14 +299,14 @@
       .util-group {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         flex-shrink: 0;
       }
 
       .util-btn {
         min-height: 40px;
         min-width: 40px;
-        padding: 0 12px;
+        padding: 0 11px;
         border-radius: 9px;
         border: 1px solid var(--border);
         background: var(--bg-surface);
@@ -303,7 +317,7 @@
         align-items: center;
         justify-content: center;
         gap: 6px;
-        transition: background-color 0.15s ease, border-color 0.15s ease;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
       }
 
       .util-btn:hover {
@@ -318,6 +332,28 @@
 
       html.dark .util-btn.icon-only {
         color: var(--gold-400);
+      }
+
+      .util-btn.exit-btn {
+        padding: 0;
+        color: var(--err-text);
+        border-color: var(--err-border);
+        background: var(--err-bg);
+      }
+
+      .util-btn.exit-btn:hover {
+        background: var(--err-solid);
+        border-color: var(--err-solid);
+        color: #ffffff;
+      }
+
+      .btn-danger {
+        background: var(--err-solid);
+        color: #ffffff;
+      }
+
+      .btn-danger:hover:not(:disabled) {
+        background: #b91c1c;
       }
 
       /* Container & Layout */
@@ -693,12 +729,12 @@
         transition: width 0.2s ease;
       }
 
-      /* Exam Workspace */
+      /* Exam Workspace (generous pb-28+ bottom scroll clearance on mobile) */
       .exam-layout {
         display: grid;
         grid-template-columns: 1fr;
         gap: 20px;
-        padding-bottom: 88px;
+        padding-bottom: calc(116px + env(safe-area-inset-bottom));
       }
 
       .q-header {
@@ -914,7 +950,7 @@
         border-color: var(--gold-500);
       }
 
-      /* Mobile Sticky Bottom Bar */
+      /* Mobile Sticky Bottom Bar (fixed pb-safe, 4 controls never clipped) */
       .mobile-bar {
         position: fixed;
         left: 0;
@@ -925,15 +961,39 @@
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
         border-top: 1px solid var(--border);
-        padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+        padding: 10px 10px max(12px, env(safe-area-inset-bottom));
       }
 
       .mobile-bar-grid {
         max-width: 640px;
         margin: 0 auto;
         display: grid;
-        grid-template-columns: 1fr 1fr 1.2fr;
-        gap: 8px;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1.15fr);
+        gap: 6px;
+      }
+
+      .mobile-bar .btn {
+        min-height: 44px;
+        min-width: 0;
+        padding: 8px 6px;
+        font-size: 0.78rem;
+        gap: 4px;
+        overflow: hidden;
+      }
+
+      @media (max-width: 380px) {
+        .mobile-bar {
+          padding: 8px 6px max(10px, env(safe-area-inset-bottom));
+        }
+        .mobile-bar-grid {
+          gap: 4px;
+        }
+        .mobile-bar .btn {
+          padding: 8px 4px;
+          font-size: 0.71rem;
+          gap: 3px;
+        }
       }
 
       /* Modal & Bottom Sheet */
@@ -1186,8 +1246,6 @@
             namePlaceholder: 'उदा. राहुल कुमार',
             rollLabel: 'क्रमांक (Roll Number)',
             rollPlaceholder: 'उदा. 2026-104',
-            phoneLabel: 'मोबाइल नंबर (वैकल्पिक)',
-            phonePlaceholder: 'उदा. 9876543210',
             phoneShortLabel: 'मोबाइल',
             startExamBtn: 'परीक्षा शुरू करें',
             instructionsTitle: 'महत्वपूर्ण निर्देश',
@@ -1198,7 +1256,6 @@
             errNameInvalid: 'नाम में केवल अक्षर, स्पेस, डॉट या हाइफ़न का उपयोग करें।',
             errRollRequired: 'कृपया अपना क्रमांक (Roll Number) दर्ज करें।',
             errRollInvalid: 'क्रमांक में केवल अक्षर (A-Z), अंक (0-9), हाइफ़न (-) या स्लैश (/) मान्य हैं।',
-            errPhoneInvalid: 'कृपया सही 10 अंकों का मोबाइल नंबर दर्ज करें (या खाली छोड़ दें)।',
             questionCounter: 'प्रश्न',
             paletteBtn: 'सूची',
             paletteTitle: 'प्रश्न पैलेट',
@@ -1210,6 +1267,11 @@
             nextBtn: 'अगला',
             submitExamBtn: 'सबमिट करें',
             closeBtn: 'बंद करें',
+            exitExamLabel: 'परीक्षा से बाहर निकलें',
+            exitTitle: 'क्या आप परीक्षा से बाहर निकलना चाहते हैं?',
+            exitDesc: 'अभी बाहर निकलने पर आपका वर्तमान प्रयास सबमिट नहीं होगा और आप परीक्षा प्रवेश स्क्रीन पर वापस चले जाएँगे।',
+            exitCancel: 'परीक्षा जारी रखें',
+            exitConfirm: 'हाँ, बाहर निकलें',
             confirmTitle: 'क्या आप परीक्षा सबमिट करना चाहते हैं?',
             confirmDesc: 'सबमिट करने के बाद आप उत्तर नहीं बदल पाएंगे और तुरंत आपका स्कोरकार्ड दिखाई देगा।',
             confirmCancel: 'वापस जाएँ',
@@ -1270,8 +1332,6 @@
             namePlaceholder: 'e.g. Rahul Kumar',
             rollLabel: 'Roll Number',
             rollPlaceholder: 'e.g. 2026-104',
-            phoneLabel: 'Mobile Number (Optional)',
-            phonePlaceholder: 'e.g. 9876543210',
             phoneShortLabel: 'Mobile',
             startExamBtn: 'Start Exam',
             instructionsTitle: 'Exam Instructions',
@@ -1282,7 +1342,6 @@
             errNameInvalid: 'Name can only contain letters, spaces, dots, or hyphens.',
             errRollRequired: 'Please enter your roll number.',
             errRollInvalid: 'Roll number may only contain letters (A-Z), digits (0-9), hyphens (-), or slashes (/).',
-            errPhoneInvalid: 'Please enter a valid 10-digit mobile number (or leave blank).',
             questionCounter: 'Question',
             paletteBtn: 'List',
             paletteTitle: 'Question Palette',
@@ -1290,10 +1349,15 @@
             unansweredLabel: 'Unanswered',
             currentLabel: 'Current',
             clearResponseBtn: 'Clear Response',
-            prevBtn: 'Previous',
+            prevBtn: 'Prev',
             nextBtn: 'Next',
-            submitExamBtn: 'Submit Exam',
+            submitExamBtn: 'Submit',
             closeBtn: 'Close',
+            exitExamLabel: 'Exit Exam',
+            exitTitle: 'Exit the exam now?',
+            exitDesc: 'Exiting now will stop the timer without submitting your score and return you to the exam entry screen.',
+            exitCancel: 'Continue Exam',
+            exitConfirm: 'Yes, Exit',
             confirmTitle: 'Submit your exam now?',
             confirmDesc: 'Once submitted, answers are locked and your scorecard and answer key will appear immediately.',
             confirmCancel: 'Go Back',
@@ -1343,6 +1407,7 @@
           },
           branding: {
             coachingName: 'Coaching Pro AI',
+            hasTestCoachingName: false,
             logoUrl: '',
             logoValid: false,
           },
@@ -1360,13 +1425,11 @@
           student: {
             name: '',
             roll: '',
-            phone: '',
             phoneLast4: '',
           },
           formErrors: {
             name: '',
             roll: '',
-            phone: '',
           },
           currentIndex: 0,
           answers: {},
@@ -1374,6 +1437,7 @@
           timerId: null,
           paletteOpen: false,
           confirmModalOpen: false,
+          exitModalOpen: false,
           autoSubmitted: false,
           submittedAt: null,
           reviewFilter: 'all',
@@ -1471,18 +1535,6 @@
             return { valid: false, value: cleaned, errorKey: 'errRollInvalid' };
           }
           return { valid: true, value: cleaned, errorKey: '' };
-        }
-
-        function validateOptionalPhone(raw) {
-          var cleaned = cleanPlainText(raw, 20);
-          if (!cleaned) {
-            return { valid: true, last4: '', errorKey: '' };
-          }
-          var digits = cleaned.replace(/\D/g, '');
-          if (digits.length < 10 || digits.length > 15) {
-            return { valid: false, last4: '', errorKey: 'errPhoneInvalid' };
-          }
-          return { valid: true, last4: digits.slice(-4), errorKey: '' };
         }
 
         function el(tag, className, text) {
@@ -1762,7 +1814,7 @@
             var changed = false;
             var safeName = cleanPlainText(row.coaching_name, 80);
             var safeLogo = sanitizeImageSrc(row.coaching_logo || row.logo_url);
-            if (safeName && safeName !== state.branding.coachingName && state.branding.coachingName === 'Coaching Pro AI') {
+            if (safeName && !state.branding.hasTestCoachingName && safeName !== state.branding.coachingName) {
               state.branding.coachingName = safeName;
               document.title = safeName + ' — Live Online Exam Portal';
               changed = true;
@@ -1772,7 +1824,7 @@
               state.branding.logoValid = true;
               changed = true;
             }
-            if (changed && state.step !== 'exam') {
+            if (changed) {
               render();
             }
           }
@@ -1994,7 +2046,11 @@
             var safeLogo = sanitizeImageSrc(testRow.coaching_logo || testRow.logo_url || '');
             if (safeCoachingName) {
               state.branding.coachingName = safeCoachingName;
+              state.branding.hasTestCoachingName = true;
               document.title = safeCoachingName + ' — Live Online Exam Portal';
+            } else {
+              state.branding.coachingName = state.branding.coachingName || 'Coaching Pro AI';
+              state.branding.hasTestCoachingName = false;
             }
             if (safeLogo) {
               state.branding.logoUrl = safeLogo;
@@ -2112,25 +2168,21 @@
         function startExam() {
           var nameCheck = validateStudentName(state.student.name);
           var rollCheck = validateRollNumber(state.student.roll);
-          var phoneCheck = validateOptionalPhone(state.student.phone);
           state.formErrors.name = nameCheck.valid ? '' : t(nameCheck.errorKey);
           state.formErrors.roll = rollCheck.valid ? '' : t(rollCheck.errorKey);
-          state.formErrors.phone = phoneCheck.valid ? '' : t(phoneCheck.errorKey);
 
-          if (!nameCheck.valid || !rollCheck.valid || !phoneCheck.valid) {
+          if (!nameCheck.valid || !rollCheck.valid) {
             render();
             return;
           }
 
           state.student.name = nameCheck.value;
           state.student.roll = rollCheck.value;
-          if (phoneCheck.last4) {
-            state.student.phoneLast4 = phoneCheck.last4;
-          }
           state.currentIndex = 0;
           state.answers = {};
           state.paletteOpen = false;
           state.confirmModalOpen = false;
+          state.exitModalOpen = false;
           state.autoSubmitted = false;
           state.submittedAt = null;
           state.resultSavedForAttempt = false;
@@ -2161,6 +2213,7 @@
         function submitExam(isAuto) {
           stopTimer();
           state.confirmModalOpen = false;
+          state.exitModalOpen = false;
           state.paletteOpen = false;
           state.autoSubmitted = Boolean(isAuto);
           state.submittedAt = new Date();
@@ -2174,7 +2227,7 @@
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        function retakePractice() {
+        function exitExamCleanly() {
           stopTimer();
           state.answers = {};
           state.currentIndex = 0;
@@ -2182,13 +2235,18 @@
           state.submittedAt = null;
           state.resultSavedForAttempt = false;
           state.confirmModalOpen = false;
+          state.exitModalOpen = false;
           state.paletteOpen = false;
           state.reviewFilter = 'all';
-          state.formErrors = { name: '', roll: '', phone: '' };
+          state.formErrors = { name: '', roll: '' };
           state.step = 'entry';
           syncHashForStep('entry');
           render();
           window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function retakePractice() {
+          exitExamCleanly();
         }
 
         function computeResults() {
@@ -2517,37 +2575,6 @@
           fRoll.appendChild(eRoll);
           form.appendChild(fRoll);
 
-          // Optional Mobile Number Field (masked to ••••••XXXX wherever displayed)
-          var fPhone = el('div', 'field');
-          var lPhone = el('label', 'field-label', t('phoneLabel'));
-          lPhone.htmlFor = 'student-phone';
-          fPhone.appendChild(lPhone);
-          var iPhone = document.createElement('input');
-          iPhone.id = 'student-phone';
-          iPhone.type = 'tel';
-          iPhone.inputMode = 'numeric';
-          iPhone.autocomplete = 'tel';
-          iPhone.maxLength = 15;
-          iPhone.placeholder = t('phonePlaceholder');
-          iPhone.value = state.student.phone;
-          iPhone.className = 'text-input mono' + (state.formErrors.phone ? ' invalid' : '');
-          iPhone.addEventListener('input', function (e) {
-            state.student.phone = e.target.value;
-            var digits = e.target.value.replace(/\D/g, '');
-            state.student.phoneLast4 = digits.length >= 4 ? digits.slice(-4) : '';
-            if (state.formErrors.phone) {
-              state.formErrors.phone = '';
-              var errNode = document.getElementById('err-phone');
-              if (errNode) errNode.textContent = '';
-              iPhone.classList.remove('invalid');
-            }
-          });
-          fPhone.appendChild(iPhone);
-          var ePhone = el('div', 'field-err', state.formErrors.phone);
-          ePhone.id = 'err-phone';
-          fPhone.appendChild(ePhone);
-          form.appendChild(fPhone);
-
           var startBtn = el('button', 'btn btn-gold btn-block');
           startBtn.type = 'submit';
           startBtn.appendChild(el('span', '', t('startExamBtn')));
@@ -2618,7 +2645,10 @@
           var inner = el('div', 'exam-topbar-inner');
           var titleWrap = el('div', 'brand-wrap');
           titleWrap.appendChild(createLogoBox(false));
-          titleWrap.appendChild(el('div', 'brand-name truncate', state.examMeta.title));
+          var brandText = el('div', 'brand-text');
+          brandText.appendChild(el('div', 'brand-name truncate', state.branding.coachingName));
+          brandText.appendChild(el('div', 'brand-sub truncate', state.examMeta.title));
+          titleWrap.appendChild(brandText);
           inner.appendChild(titleWrap);
 
           var rightCluster = el('div', 'util-group');
@@ -2629,7 +2659,18 @@
           timerText.id = 'live-timer-text';
           timerWrap.appendChild(timerText);
           rightCluster.appendChild(timerWrap);
-          rightCluster.appendChild(createUtilityButtons());
+
+          var exitBtn = el('button', 'util-btn exit-btn');
+          exitBtn.type = 'button';
+          exitBtn.setAttribute('aria-label', t('exitExamLabel'));
+          exitBtn.setAttribute('title', t('exitExamLabel'));
+          exitBtn.appendChild(createSvgIcon('x', 18));
+          exitBtn.addEventListener('click', function () {
+            state.exitModalOpen = true;
+            render();
+          });
+          rightCluster.appendChild(exitBtn);
+
           inner.appendChild(rightCluster);
           topbar.appendChild(inner);
 
@@ -2747,14 +2788,14 @@
           main.appendChild(layout);
           root.appendChild(main);
 
-          // Mobile Sticky Bottom Bar
+          // Mobile Fixed Bottom Navigation Bar (< पिछला | Palette | अगला > | सबमिट करें)
           var mBar = el('nav', 'mobile-bar');
           var mGrid = el('div', 'mobile-bar-grid');
 
           var mPrev = el('button', 'btn btn-outline');
           mPrev.type = 'button';
           mPrev.disabled = isFirst;
-          mPrev.appendChild(createSvgIcon('left', 16));
+          mPrev.appendChild(createSvgIcon('left', 15));
           mPrev.appendChild(el('span', '', t('prevBtn')));
           mPrev.addEventListener('click', function () {
             if (!isFirst) {
@@ -2767,6 +2808,7 @@
 
           var mPal = el('button', 'btn btn-outline');
           mPal.type = 'button';
+          mPal.setAttribute('aria-label', t('paletteTitle'));
           mPal.appendChild(createSvgIcon('grid', 15));
           mPal.appendChild(el('span', 'mono', answeredCount + '/' + total));
           mPal.addEventListener('click', function () {
@@ -2775,21 +2817,29 @@
           });
           mGrid.appendChild(mPal);
 
-          var mNext = el('button', 'btn ' + (isLast ? 'btn-gold' : 'btn-primary'));
+          var mNext = el('button', 'btn btn-primary');
           mNext.type = 'button';
-          mNext.appendChild(el('span', '', isLast ? t('submitExamBtn') : t('nextBtn')));
-          mNext.appendChild(createSvgIcon(isLast ? 'check' : 'right', 16));
+          mNext.disabled = isLast;
+          mNext.appendChild(el('span', '', t('nextBtn')));
+          mNext.appendChild(createSvgIcon('right', 15));
           mNext.addEventListener('click', function () {
-            if (isLast) {
-              state.confirmModalOpen = true;
-              render();
-            } else {
+            if (!isLast) {
               state.currentIndex += 1;
               render();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }
           });
           mGrid.appendChild(mNext);
+
+          var mSubmit = el('button', 'btn btn-gold');
+          mSubmit.type = 'button';
+          mSubmit.appendChild(createSvgIcon('check', 15));
+          mSubmit.appendChild(el('span', '', t('submitExamBtn')));
+          mSubmit.addEventListener('click', function () {
+            state.confirmModalOpen = true;
+            render();
+          });
+          mGrid.appendChild(mSubmit);
 
           mBar.appendChild(mGrid);
           root.appendChild(mBar);
@@ -2893,6 +2943,46 @@
             modalOv.appendChild(modal);
             root.appendChild(modalOv);
           }
+
+          // Exit Exam Confirmation Modal (triggered by top-right ✕ button)
+          if (state.exitModalOpen) {
+            var exitOv = el('div', 'overlay');
+            exitOv.addEventListener('click', function (e) {
+              if (e.target === exitOv) {
+                state.exitModalOpen = false;
+                render();
+              }
+            });
+            var exitModal = el('div', 'card modal-box');
+            exitModal.setAttribute('role', 'dialog');
+            exitModal.setAttribute('aria-modal', 'true');
+
+            var exTitle = el('h3', 'diag-title', t('exitTitle'));
+            exTitle.style.textAlign = 'left';
+            exitModal.appendChild(exTitle);
+
+            var exDesc = el('p', 'meta-label', t('exitDesc'));
+            exDesc.style.margin = '0 0 18px';
+            exitModal.appendChild(exDesc);
+
+            var exRow = el('div', 'meta-grid');
+            exRow.style.gridTemplateColumns = '1fr 1fr';
+            var stayBtn = el('button', 'btn btn-outline', t('exitCancel'));
+            stayBtn.type = 'button';
+            stayBtn.addEventListener('click', function () {
+              state.exitModalOpen = false;
+              render();
+            });
+            var leaveBtn = el('button', 'btn btn-danger', t('exitConfirm'));
+            leaveBtn.type = 'button';
+            leaveBtn.addEventListener('click', exitExamCleanly);
+            exRow.appendChild(stayBtn);
+            exRow.appendChild(leaveBtn);
+            exitModal.appendChild(exRow);
+
+            exitOv.appendChild(exitModal);
+            root.appendChild(exitOv);
+          }
         }
 
         function renderResultView(root) {
@@ -2921,7 +3011,7 @@
             t('studentLabel') + ': ' + state.student.name,
             t('rollShortLabel') + ': ' + maskRollIfMobile(state.student.roll),
           ];
-          var maskedPhone = maskMobileNumber(state.student.phone, state.student.phoneLast4);
+          var maskedPhone = maskMobileNumber('', state.student.phoneLast4);
           if (maskedPhone) {
             stuParts.push(t('phoneShortLabel') + ': ' + maskedPhone);
           }
@@ -3096,14 +3186,15 @@
           if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
           if (e.key === 'Escape') {
-            if (state.confirmModalOpen || state.paletteOpen) {
+            if (state.confirmModalOpen || state.paletteOpen || state.exitModalOpen) {
               state.confirmModalOpen = false;
               state.paletteOpen = false;
+              state.exitModalOpen = false;
               render();
             }
             return;
           }
-          if (state.confirmModalOpen || state.paletteOpen) return;
+          if (state.confirmModalOpen || state.paletteOpen || state.exitModalOpen) return;
 
           var q = state.questions[state.currentIndex];
           if (!q) return;
