@@ -2376,12 +2376,13 @@
 
         function readTestIdFromUrl() {
           var sp = new URLSearchParams(window.location.search || '');
-          var raw = sp.get('test_id');
-          if (raw === null) {
+          var raw = sp.get('test_id') || sp.get('id');
+          if (!raw) {
             var hash = window.location.hash || '';
             var qIdx = hash.indexOf('?');
             if (qIdx !== -1) {
-              raw = new URLSearchParams(hash.slice(qIdx + 1)).get('test_id');
+              var hp = new URLSearchParams(hash.slice(qIdx + 1));
+              raw = hp.get('test_id') || hp.get('id');
             }
           }
           return raw;
